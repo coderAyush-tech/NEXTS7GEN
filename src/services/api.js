@@ -257,7 +257,7 @@ async function request(path, options = {}) {
       signal: controller.signal,
     });
 
-    if (options.token && (response.status === 401 || response.status === 403)) {
+    if (options.token && options.authType !== 'portal' && (response.status === 401 || response.status === 403)) {
       clearAuth({
         reason: response.status === 401 ? 'unauthorized' : 'forbidden',
         notify: true,
@@ -354,6 +354,107 @@ export async function loginAdmin(credentials, options = {}) {
   }
 
   return auth;
+}
+
+function normalizePortalLogin(payload, url) {
+  const queue = [payload];
+  const visited = new Set();
+
+  while (queue.length) {
+    const current = queue.shift();
+    if (!isRecord(current) || visited.has(current)) continue;
+    visited.add(current);
+
+    if ('token' in current && isNonEmptyToken(current.token)) {
+      return { ...current, token: current.token.trim() };
+    }
+
+    WRAPPER_KEYS.forEach((key) => {
+      if (key in current) queue.push(current[key]);
+    });
+  }
+
+  throw new ApiError('Sign in succeeded without a valid session token.', {
+    code: 'INVALID_RESPONSE',
+    details: payload,
+    url,
+  });
+}
+
+export async function loginPortal(type, credentials, options = {}) {
+  options = normalizeOptions(options);
+  if (type !== 'student' && type !== 'teacher') {
+    throw new TypeError('Portal type must be student or teacher.');
+  }
+
+  const idField = type + 'Id';
+  const path = '/' + type + '/login';
+  const payload = await request(path, {
+    ...options,
+    method: 'POST',
+    body: {
+      [idField]: credentials?.credentialId?.trim(),
+      password: credentials?.password,
+    },
+  });
+
+  return normalizePortalLogin(payload, API_BASE + path);
+}
+
+export async function fetchPortalProfile(type, options = {}) {
+  options = normalizeOptions(options);
+  if (type !== 'student' && type !== 'teacher') {
+    throw new TypeError('Portal type must be student or teacher.');
+  }
+
+  const token = requireToken(options.token);
+  const path = '/' + type + '/me';
+  const payload = await request(path, { ...options, token, authType: 'portal' });
+  const normalized = normalizeSuccessfulMutation(payload);
+  const profile = normalized?.[type] ?? normalized?.profile ?? normalized?.user ?? normalized;
+
+  if (!isRecord(profile)) {
+    throw new ApiError('The server returned an invalid ' + type + ' profile.', {
+      code: 'INVALID_RESPONSE',
+      details: payload,
+      url: API_BASE + path,
+    });
+  }
+
+  return profile;
+}
+
+export async function createPortalAccount(type, details, options = {}) {
+  options = normalizeOptions(options);
+  if (type !== 'student' && type !== 'teacher') {
+    throw new TypeError('Portal type must be student or teacher.');
+  }
+
+  const token = requireToken(options.token);
+  const path = '/admin/' + type + 's';
+  const payload = await request(path, {
+    ...options,
+    method: 'POST',
+    token,
+    body: details,
+  });
+  const normalized = normalizeSuccessfulMutation(payload);
+  const credentialId = typeof normalized?.credentialId === 'string'
+    ? normalized.credentialId.trim()
+    : '';
+  const temporaryPassword = typeof normalized?.temporaryPassword === 'string'
+    ? normalized.temporaryPassword
+    : '';
+
+  if (!credentialId || !temporaryPassword) {
+    throw new ApiError('The account was created without the new login credentials.', {
+      code: 'INVALID_RESPONSE',
+      details: payload,
+      url: API_BASE + path,
+    });
+  }
+
+  return { ...normalized, credentialId, temporaryPassword };
 }
 
 export async function addCourse(course, options = {}) {

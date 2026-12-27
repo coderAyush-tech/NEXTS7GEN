@@ -10,6 +10,7 @@ const navigation = [
   { to: '/courses', label: 'Courses' },
   { to: '/about', label: 'About' },
   { to: '/admission', label: 'Admission' },
+  { to: '/student-login', label: 'Portal login' },
 ];
 
 function NavigationLinks({ mobile = false, onNavigate }) {

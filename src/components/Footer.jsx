@@ -21,6 +21,8 @@ export default function Footer() {
               ['Courses', '/courses'],
               ['About', '/about'],
               ['Admission', '/admission'],
+              ['Student login', '/student-login'],
+              ['Teacher login', '/teacher-login'],
             ].map(([label, to]) => (
               <Link key={to} to={to} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--text)] hover:text-cyan-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 dark:hover:text-cyan-300">
                 {label}

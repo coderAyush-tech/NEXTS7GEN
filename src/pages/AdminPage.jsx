@@ -35,6 +35,7 @@ import {
   fetchAdmins,
   fetchCourses,
 } from '../services/api.js';
+import PortalAccountForms from '../components/admin/PortalAccountForms';
 
 const EMPTY_COURSE = Object.freeze({
   name: '',
@@ -826,6 +827,8 @@ export default function AdminPage() {
             </dd>
           </div>
         </dl>
+
+        <PortalAccountForms sessionToken={sessionToken} />
 
         <div className="mt-8 grid min-w-0 gap-7 xl:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)]">
           <section className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-7" aria-labelledby="add-course-title">
