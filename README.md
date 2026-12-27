@@ -2,17 +2,18 @@
 
 ## Local development
 
-Install dependencies with `npm ci`. Copy `.env.example` to `.env.local` and set
-`VITE_API_BASE_URL` to the backend API base URL. Run `npm run dev`.
-The development server defaults to `http://localhost:8080/api` when the
-variable is unset.
+Install dependencies with `npm ci` and run `npm run dev`.
+The development server forwards `/api` requests to
+`http://localhost:8080/api`. To use a different backend, set
+`VITE_API_BASE_URL` in `.env.local`. Copying `.env.example` uses the
+deployed Render backend for local development.
 
 ## Production
 
-Set `VITE_API_BASE_URL` in the deployment environment to the public HTTPS API
-base URL, including the `/api` prefix if the backend uses it. Rebuild after
-changing the value because Vite embeds it at build time. Production builds
-without this setting show a configuration error when an API request is made.
+The production build defaults to
+`https://next7gen-backend.onrender.com/api`. Set `VITE_API_BASE_URL` in the
+deployment environment only when the backend URL changes. Rebuild after
+changing the value because Vite embeds it at build time.
 
 For Netlify, set the variable in the site's environment variables and trigger
 a new deploy. The backend must be reachable from the deployed frontend.

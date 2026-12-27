@@ -44,7 +44,7 @@ afterEach(() => {
 describe('API compatibility contract', () => {
   it('uses the configured API base or the local development default', () => {
     const configured = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '');
-    expect(API_BASE).toBe(configured || 'http://localhost:8080/api');
+    expect(API_BASE).toBe(configured || '/api');
   });
 
   it('normalizes the configured API base', async () => {
@@ -54,13 +54,17 @@ describe('API compatibility contract', () => {
     expect(api.API_BASE).toBe('https://example.test/api');
   });
 
-  it('reports missing production configuration before making a request', async () => {
+  it('uses the deployed API as the production default when no override is set', async () => {
     vi.stubEnv('VITE_API_BASE_URL', '');
     vi.stubEnv('PROD', true);
+    fetch.mockResolvedValueOnce(jsonResponse([]));
     vi.resetModules();
     const api = await import('./api.js');
-    await expect(api.fetchCourses()).rejects.toMatchObject({ code: 'CONFIGURATION_ERROR' });
-    expect(fetch).not.toHaveBeenCalled();
+    await expect(api.fetchCourses()).resolves.toEqual([]);
+    expect(fetch).toHaveBeenCalledWith(
+      'https://next7gen-backend.onrender.com/api/courses',
+      expect.objectContaining({ method: 'GET' }),
+    );
   });
 
   it('fetches direct and safely wrapped course arrays from GET /courses', async () => {

@@ -6,7 +6,8 @@ import {
 } from '../utils/auth.js';
 
 const configuredApiBase = import.meta.env?.VITE_API_BASE_URL?.trim().replace(/\/+$/, '');
-export const API_BASE = configuredApiBase || (import.meta.env?.PROD ? '' : 'http://localhost:8080/api');
+const productionApiBase = 'https://next7gen-backend.onrender.com/api';
+export const API_BASE = configuredApiBase || (import.meta.env?.PROD ? productionApiBase : '/api');
 export const API_TIMEOUT_MS = 12_000;
 
 const WRAPPER_KEYS = ['data', 'result', 'payload'];
