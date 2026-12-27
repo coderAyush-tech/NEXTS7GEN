@@ -38,11 +38,29 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe('API compatibility contract', () => {
-  it('keeps the exact localhost API base', () => {
-    expect(API_BASE).toBe('http://localhost:8080/api');
+  it('uses the configured API base or the local development default', () => {
+    const configured = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '');
+    expect(API_BASE).toBe(configured || 'http://localhost:8080/api');
+  });
+
+  it('normalizes the configured API base', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'https://example.test/api/');
+    vi.resetModules();
+    const api = await import('./api.js');
+    expect(api.API_BASE).toBe('https://example.test/api');
+  });
+
+  it('reports missing production configuration before making a request', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', '');
+    vi.stubEnv('PROD', true);
+    vi.resetModules();
+    const api = await import('./api.js');
+    await expect(api.fetchCourses()).rejects.toMatchObject({ code: 'CONFIGURATION_ERROR' });
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('fetches direct and safely wrapped course arrays from GET /courses', async () => {
@@ -225,6 +243,19 @@ describe('API compatibility contract', () => {
 });
 
 describe('API failure handling', () => {
+  it.each([
+    ['HTML content type', () => new Response('<html><body>Fallback</body></html>', {
+      status: 200, headers: { 'Content-Type': 'text/html' },
+    })],
+    ['HTML without a content type', () => new Response('<!doctype html><html>Fallback</html>', {
+      status: 200, headers: { 'Content-Type': 'text/plain' },
+    })],
+  ])('rejects a successful %s response for an admission', async (_label, responseFactory) => {
+    fetch.mockResolvedValueOnce(responseFactory());
+    await expect(submitAdmission({ name: 'Student' }))
+      .rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
+  });
+
   it('keeps text errors helpful even when the server does not return JSON', async () => {
     fetch.mockResolvedValueOnce(new Response('Backend unavailable', { status: 503 }));
 

@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -86,6 +87,29 @@ function sessionNoticeText(notice) {
 
 function sessionNoticeIsSuccess(notice) {
   return typeof notice === 'object' && notice?.tone === 'success';
+}
+
+function SessionNotice({ message, isSuccess, onDismiss, className = '' }) {
+  const Icon = isSuccess ? CheckCircle2 : AlertCircle;
+  return (
+    <div
+      className={`flex min-w-0 items-start gap-3 rounded-lg border p-4 text-sm ${isSuccess
+        ? 'border-green-300/70 bg-green-50 text-green-800 dark:border-green-900 dark:bg-green-950/30 dark:text-green-200'
+        : 'border-red-300/70 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200'} ${className}`}
+      role={isSuccess ? 'status' : 'alert'}
+    >
+      <Icon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{message}</span>
+      <button
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current dark:hover:bg-white/10"
+        type="button"
+        onClick={onDismiss}
+        aria-label="Dismiss session message"
+      >
+        <X className="size-5" aria-hidden="true" />
+      </button>
+    </div>
+  );
 }
 
 function StatusMessage({ id, status, className = '' }) {
@@ -284,7 +308,9 @@ export default function AdminPage() {
   const adminSubmitLock = useRef(false);
   const deletionLock = useRef(false);
   const currentSessionToken = useRef(session?.token);
-  currentSessionToken.current = session?.token;
+  useLayoutEffect(() => {
+    currentSessionToken.current = session?.token;
+  }, [session?.token]);
 
   const [loginForm, setLoginForm] = useState(EMPTY_ADMIN);
   const [loginErrors, setLoginErrors] = useState({});
@@ -681,18 +707,7 @@ export default function AdminPage() {
               <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">Use your assigned username and password.</p>
 
               {noticeText ? (
-                <div className="mt-5 flex min-w-0 items-start gap-3 rounded-lg border border-red-300/70 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200" role="alert">
-                  <AlertCircle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{noticeText}</span>
-                  <button
-                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:hover:bg-red-950"
-                    type="button"
-                    onClick={clearSessionMessage}
-                    aria-label="Dismiss session message"
-                  >
-                    <X className="size-5" aria-hidden="true" />
-                  </button>
-                </div>
+                <SessionNotice message={noticeText} isSuccess={noticeIsSuccess} onDismiss={clearSessionMessage} className="mt-5" />
               ) : null}
 
               <form className="mt-6 space-y-5" onSubmit={handleLogin} noValidate aria-busy={isLoggingIn}>
@@ -764,18 +779,7 @@ export default function AdminPage() {
     <div className="page-section min-w-0 overflow-x-hidden bg-[var(--page)]">
       <section className="site-container" aria-labelledby="admin-dashboard-title">
         {noticeText ? (
-          <div className="mb-6 flex min-w-0 items-start gap-3 rounded-lg border border-red-300/70 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200" role="alert">
-            <AlertCircle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{noticeText}</span>
-            <button
-              className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:hover:bg-red-950"
-              type="button"
-              onClick={clearSessionMessage}
-              aria-label="Dismiss session message"
-            >
-              <X className="size-5" aria-hidden="true" />
-            </button>
-          </div>
+          <SessionNotice message={noticeText} isSuccess={noticeIsSuccess} onDismiss={clearSessionMessage} className="mb-6" />
         ) : null}
 
         <header className="flex min-w-0 flex-col gap-6 border-b border-[var(--border-strong)] pb-8 sm:flex-row sm:items-end sm:justify-between sm:pb-10">

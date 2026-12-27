@@ -190,6 +190,7 @@ describe('AdminPage session lifecycle', () => {
 
     expect(await screen.findByRole('heading', { name: 'Administrator sign in' })).toBeVisible();
     expect(screen.getByText('You signed out successfully.')).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent('You signed out successfully.');
     expect(window.localStorage.getItem('adminToken')).toBeNull();
     expect(window.localStorage.getItem('adminUsername')).toBeNull();
     expect(window.localStorage.getItem('adminRole')).toBeNull();

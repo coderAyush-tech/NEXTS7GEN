@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 import AdmissionPage from './AdmissionPage';
 import useCourses from '../hooks/useCourses';
 import { submitAdmission } from '../services/api';
@@ -21,6 +21,11 @@ function renderPage(initialEntry = '/admission') {
       <AdmissionPage />
     </MemoryRouter>,
   );
+}
+
+function ChangeCourseUrl() {
+  const navigate = useNavigate();
+  return <button onClick={() => navigate('/admission?course=Java%20Full%20Stack')}>Change course URL</button>;
 }
 
 async function completeValidForm(user, overrides = {}) {
@@ -53,6 +58,40 @@ beforeEach(() => {
 });
 
 describe('AdmissionPage accessibility and course loading', () => {
+  it('updates the selected course when the URL changes on the same page', async () => {
+    render(
+      <MemoryRouter initialEntries={['/admission?course=React%20%26%20Node']}>
+        <AdmissionPage />
+        <ChangeCourseUrl />
+      </MemoryRouter>,
+    );
+    expect(screen.getByLabelText(/^course/i)).toHaveValue('React & Node');
+    fireEvent.click(screen.getByRole('button', { name: 'Change course URL' }));
+    await waitFor(() => expect(screen.getByLabelText(/^course/i)).toHaveValue('Java Full Stack'));
+  });
+
+  it('explains an empty catalogue and lets the student refresh', () => {
+    useCourses.mockReturnValue({ courses: [], status: 'success', retry });
+    renderPage();
+    expect(screen.getByText('No courses are currently available for admission.')).toBeVisible();
+    expect(screen.getByLabelText(/^course/i)).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Submit application' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh courses' }));
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it('rejects malformed email and counts only valid required details', async () => {
+    renderPage();
+    fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'Ada' } });
+    fireEvent.change(screen.getByLabelText(/^email/i), { target: { value: 'a@b@c.com' } });
+    fireEvent.change(screen.getByLabelText(/^phone/i), { target: { value: '1234567890' } });
+    fireEvent.change(screen.getByLabelText(/^course/i), { target: { value: 'React & Node' } });
+    expect(screen.getByText('3/4 complete')).toBeVisible();
+    fireEvent.submit(screen.getByRole('button', { name: 'Submit application' }).closest('form'));
+    expect(await screen.findByText('Enter a valid email address.')).toBeVisible();
+    expect(submitAdmission).not.toHaveBeenCalled();
+  });
+
   it('connects every visible form label and reports validation errors on its controls', async () => {
     const user = userEvent.setup();
     renderPage();

@@ -5,7 +5,8 @@ import {
   readAuth,
 } from '../utils/auth.js';
 
-export const API_BASE = 'http://localhost:8080/api';
+const configuredApiBase = import.meta.env?.VITE_API_BASE_URL?.trim().replace(/\/+$/, '');
+export const API_BASE = configuredApiBase || (import.meta.env?.PROD ? '' : 'http://localhost:8080/api');
 export const API_TIMEOUT_MS = 12_000;
 
 const WRAPPER_KEYS = ['data', 'result', 'payload'];
@@ -215,6 +216,11 @@ function requireToken(explicitToken) {
 }
 
 async function request(path, options = {}) {
+  if (!API_BASE) {
+    throw new ApiError('The API URL is not configured. Please contact the institute.', {
+      code: 'CONFIGURATION_ERROR',
+    });
+  }
   const url = `${API_BASE}${path}`;
   const controller = new AbortController();
   const timeoutMs = Number.isFinite(options.timeoutMs)
@@ -258,6 +264,17 @@ async function request(path, options = {}) {
     }
 
     const payload = await parseResponse(response);
+
+    if (response.ok && payload !== null && (
+      responseContentType(response).toLowerCase().includes('text/html')
+      || (typeof payload === 'string' && /^\s*(?:<!doctype\s+html|<html\b)/i.test(payload))
+    )) {
+      throw new ApiError('The server returned a web page instead of an API response. Please try again later.', {
+        code: 'INVALID_RESPONSE',
+        status: response.status,
+        url,
+      });
+    }
 
     if (!response.ok) {
       const fallback = response.status

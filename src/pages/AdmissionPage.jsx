@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ClipboardCheck, Phone, RotateCcw, Send } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import Button from '../components/Button';
@@ -31,7 +31,7 @@ function validate(form) {
   const digits = form.phone.replace(/\D/g, '');
 
   if (form.name.trim().length < 2) errors.name = 'Enter your full name.';
-  if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) errors.email = 'Enter a valid email address.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errors.email = 'Enter a valid email address.';
   if (!/^[\d+()\-\s]+$/.test(form.phone.trim()) || digits.length < 7 || digits.length > 15) {
     errors.phone = 'Enter a valid phone number, with country code if needed.';
   }
@@ -65,10 +65,18 @@ export default function AdmissionPage() {
   const [submitState, setSubmitState] = useState({ status: 'idle', message: '' });
   const submitLock = useRef(false);
 
+  useEffect(() => {
+    setForm((current) => current.course === requestedCourse
+      ? current
+      : { ...current, course: requestedCourse });
+    setErrors((current) => current.course ? { ...current, course: undefined } : current);
+  }, [requestedCourse]);
+
   const selectedCourse = normalizedCourses.some((course) => course.name === form.course)
     ? form.course
     : '';
-  const completedFields = [form.name, form.email, form.phone, selectedCourse].filter((value) => value.trim()).length;
+  const validation = validate({ ...form, course: selectedCourse });
+  const completedFields = ['name', 'email', 'phone', 'course'].filter((field) => !validation[field]).length;
 
   const updateField = (event) => {
     const { name, value } = event.target;
@@ -164,7 +172,7 @@ export default function AdmissionPage() {
                 </FormField>
                 <FormField id="admission-course" label="Course" required error={errors.course}>
                   {(ariaProps) => (
-                    <select {...ariaProps} id="admission-course" name="course" value={selectedCourse} onChange={updateField} className={inputClassName} disabled={courseStatus !== 'success' || submitState.status === 'loading'}>
+                    <select {...ariaProps} id="admission-course" name="course" value={selectedCourse} onChange={updateField} className={inputClassName} disabled={courseStatus !== 'success' || normalizedCourses.length === 0 || submitState.status === 'loading'}>
                       <option value="">{courseStatus === 'loading' ? 'Loading courses…' : 'Choose a course'}</option>
                       {normalizedCourses.map((course, index) => (
                         <option key={`${course.id}-${index}`} value={course.name}>{course.name}</option>
@@ -176,6 +184,14 @@ export default function AdmissionPage() {
 
               {courseStatus === 'error' ? (
                 <ErrorState compact title="Courses could not be loaded" message={courseError?.message} onRetry={retry} />
+              ) : null}
+              {courseStatus === 'success' && normalizedCourses.length === 0 ? (
+                <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-4" role="status">
+                  <p className="text-sm font-bold text-[var(--text-strong)]">No courses are currently available for admission.</p>
+                  <Button variant="secondary" className="mt-3" onClick={retry}>
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" /> Refresh courses
+                  </Button>
+                </div>
               ) : null}
 
               <fieldset className="min-w-0">
@@ -213,7 +229,7 @@ export default function AdmissionPage() {
                 {submitState.message}
               </div>
 
-              <Button type="submit" fullWidth loading={submitState.status === 'loading'} loadingLabel="Submitting application…">
+              <Button type="submit" fullWidth disabled={courseStatus !== 'success' || normalizedCourses.length === 0} loading={submitState.status === 'loading'} loadingLabel="Submitting application…">
                 <Send className="h-4 w-4" aria-hidden="true" /> Submit application
               </Button>
             </form>
