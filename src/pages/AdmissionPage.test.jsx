@@ -186,7 +186,8 @@ describe('AdmissionPage submission', () => {
       phone: '  +91 98765 43210  ',
       message: '  Please share the next batch date.  ',
     });
-    await user.click(screen.getByRole('radio', { name: 'Scholarship' }));
+    expect(screen.queryByRole('radio', { name: 'Scholarship' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: /2 monthly installments/i }));
     await user.click(screen.getByRole('button', { name: 'Submit application' }));
 
     await waitFor(() => expect(submitAdmission).toHaveBeenCalledOnce());
@@ -195,7 +196,7 @@ describe('AdmissionPage submission', () => {
       email: 'ada@example.com',
       phone: '+91 98765 43210',
       course: 'Java Full Stack',
-      payment: 'Scholarship',
+      payment: 'Installments (2 Months)',
       message: 'Please share the next batch date.',
       timestamp,
     });

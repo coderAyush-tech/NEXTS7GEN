@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, LogOut, UserRound, UsersRound } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import PasswordPanel from '../components/PasswordPanel';
+import { Link, useLocation } from 'react-router-dom';
 import Button from '../components/Button';
 import FormField from '../components/FormField';
 import { fetchPortalProfile, loginPortal } from '../services/api';
@@ -34,30 +35,6 @@ const PROFILE_FIELDS = {
     ['notes', 'Additional details'],
   ],
 };
-
-function readPortalToken(type) {
-  try {
-    return window.sessionStorage.getItem('next7gen.' + type + '.token') || '';
-  } catch {
-    return '';
-  }
-}
-
-function savePortalToken(type, token) {
-  try {
-    window.sessionStorage.setItem('next7gen.' + type + '.token', token);
-  } catch {
-    // The current in-memory login still works when browser storage is unavailable.
-  }
-}
-
-function clearPortalToken(type) {
-  try {
-    window.sessionStorage.removeItem('next7gen.' + type + '.token');
-  } catch {
-    // Clearing in-memory page state still signs out for the current page.
-  }
-}
 
 function profileValue(value) {
   if (Array.isArray(value)) {
@@ -99,15 +76,39 @@ function PortalContent({ type }) {
   const otherLabel = isStudent ? 'Teacher' : 'Student';
   const Icon = isStudent ? UserRound : UsersRound;
   const idLabel = isStudent ? 'Student ID' : 'Teacher ID';
-  const tokenKey = 'next7gen.' + type + '.token';
-  const [sessionToken, setSessionToken] = useState(() => readPortalToken(type));
+  const [sessionToken, setSessionToken] = useState('');
+  const [recovering, setRecovering] = useState(false);
+  const [notice, setNotice] = useState('');
+  const loginRequest = useRef(null);
   const [profile, setProfile] = useState(null);
   const [credentialId, setCredentialId] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isLoadingProfile, setIsLoadingProfile] = useState(Boolean(readPortalToken(type)));
+  const [isLoadingProfile, setIsLoadingProfile] = useState(false);
   const submitLock = useRef(false);
+
+  // Sessions exist only in this history entry. Never restore a profile from storage.
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem('next7gen.student.token');
+      sessionStorage.removeItem('next7gen.teacher.token');
+    } catch { /* Storage can be disabled. */ }
+    function leave() {
+      loginRequest.current?.abort();
+      setSessionToken('');
+      setPassword('');
+      setCredentialId('');
+      setProfile(null);
+    }
+    window.addEventListener('pagehide', leave);
+    window.addEventListener('popstate', leave);
+    return () => {
+      loginRequest.current?.abort();
+      window.removeEventListener('pagehide', leave);
+      window.removeEventListener('popstate', leave);
+    };
+  }, []);
 
   useEffect(() => {
     if (!sessionToken) {
@@ -127,7 +128,6 @@ function PortalContent({ type }) {
       })
       .catch((requestError) => {
         if (!active || controller.signal.aborted) return;
-        clearPortalToken(type);
         setSessionToken('');
         setProfile(null);
         setError(requestError?.message || 'Your session could not be verified. Sign in again.');
@@ -140,7 +140,7 @@ function PortalContent({ type }) {
       active = false;
       controller.abort();
     };
-  }, [sessionToken, type, tokenKey]);
+  }, [sessionToken, type]);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -157,8 +157,11 @@ function PortalContent({ type }) {
     setError('');
 
     try {
-      const result = await loginPortal(type, { credentialId: normalizedId, password });
-      savePortalToken(type, result.token);
+      setNotice('');
+      const controller = new AbortController();
+      loginRequest.current = controller;
+      const result = await loginPortal(type, { credentialId: normalizedId, password }, { signal: controller.signal, timeoutMs: 120000 });
+      if (controller.signal.aborted) return;
       setProfile(null);
       setSessionToken(result.token);
       setPassword('');
@@ -171,7 +174,7 @@ function PortalContent({ type }) {
   }
 
   function handleLogout() {
-    clearPortalToken(type);
+    setCredentialId('');
     setSessionToken('');
     setProfile(null);
     setPassword('');
@@ -179,7 +182,7 @@ function PortalContent({ type }) {
   }
 
   return (
-    <div className="page-section">
+    <div className="page-section [overflow-wrap:anywhere]">
       <section className="site-container max-w-5xl" aria-labelledby="portal-heading">
         <div className="editorial-heading-grid border-b border-[var(--border-strong)] pb-10 sm:pb-12">
           <div>
@@ -188,7 +191,7 @@ function PortalContent({ type }) {
           </div>
           <div className="max-w-xl lg:justify-self-end lg:pt-9">
             <p className="text-base leading-7 text-[var(--text)] sm:text-lg">
-              Sign in with the {label.toLowerCase()} ID and temporary password provided by the institute to view your profile.
+              Sign in with the {label.toLowerCase()} ID and password. Leaving this page signs you out.
             </p>
             <p className="mt-4 text-sm leading-6 text-[var(--text-muted)]">
               Need the other portal? <Link className="font-bold text-cyan-700 underline underline-offset-4 dark:text-cyan-300" to={'/' + otherType + '-login'}>{otherLabel} login</Link>
@@ -219,14 +222,20 @@ function PortalContent({ type }) {
               </Button>
             </div>
             <ProfileDetails type={type} profile={profile} />
+            <PasswordPanel type={type} token={sessionToken} onChanged={() => {
+              handleLogout();
+              setNotice('Password updated. Sign in with your new password.');
+            }} />
           </section>
         ) : (
-          <section className="mt-10 grid min-w-0 gap-8 border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,0.55fr)]" aria-labelledby="portal-signin-heading">
-            <div>
+          <section className="mt-10 grid min-w-0 gap-8 border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,0.55fr)]" aria-label={recovering ? "Password recovery" : label + " sign in"}>
+            <div className="min-w-0">
+              <div hidden={recovering}>
               <h2 id="portal-signin-heading" className="text-2xl font-black text-[var(--text-strong)]">{label} sign in</h2>
-              <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">Use the login ID and temporary password issued by the institute.</p>
+              <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">First visit? Use the temporary password from your institute.</p>
 
-              <form className="mt-6 grid max-w-xl gap-5" noValidate onSubmit={handleSubmit} aria-busy={isSubmitting}>
+              {notice && <p role="status" className="mt-4 text-sm font-semibold">{notice}</p>}
+              <form className="mt-6 grid min-w-0 max-w-xl gap-5" noValidate onSubmit={handleSubmit} aria-busy={isSubmitting}>
                 <FormField id={type + '-login-id'} label={idLabel} required>
                   {(ariaProps) => (
                     <input
@@ -263,13 +272,20 @@ function PortalContent({ type }) {
                   <ArrowRight className="size-4" aria-hidden="true" /> Sign in to {label.toLowerCase()} portal
                 </Button>
               </form>
+              </div>
+              <PasswordPanel type={type} initialId={credentialId} onToggle={active => {
+                setRecovering(active);
+                setPassword('');
+                setNotice('');
+                setError('');
+              }} />
             </div>
 
             <aside className="self-start border-t-4 border-cyan-500 bg-[var(--surface-muted)] p-5">
               <Icon className="size-6 text-cyan-700 dark:text-cyan-300" aria-hidden="true" />
               <h3 className="mt-4 font-black text-[var(--text-strong)]">Login help</h3>
               <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">
-                Ask the institute administrator to confirm your ID or issue a new temporary password.
+                Use Forgot password to get a code at your registered email. Contact the institute if you need your ID.
               </p>
             </aside>
           </section>
@@ -280,5 +296,6 @@ function PortalContent({ type }) {
 }
 
 export default function PortalPage({ type }) {
-  return <PortalContent key={type} type={type} />;
+  const location = useLocation();
+  return <PortalContent key={type + location.key} type={type} />;
 }

@@ -11,14 +11,12 @@ import { normalizeCourse } from '../utils/display';
 const PAYMENT_OPTIONS = [
   'One Time Payment',
   'Installments (2 Months)',
-  'Scholarship',
 ];
 
 const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 });
 const money = (paise) => currency.format(paise / 100);
 
 function paymentSummary(option, course) {
-  if (option === PAYMENT_OPTIONS[2]) return option;
   const full = option === PAYMENT_OPTIONS[0];
   const plan = full ? course?.oneTimePlan : course?.monthlyPlan;
   const label = full ? 'One Time Payment · 5% off' : '2 monthly installments';
@@ -217,7 +215,7 @@ export default function AdmissionPage() {
 
               <fieldset className="min-w-0">
                 <legend className="text-sm font-bold text-[var(--text-strong)]">Payment option <span className="text-cyan-600 dark:text-cyan-300" aria-hidden="true">*</span></legend>
-                <div className="mt-3 grid min-w-0 gap-2 sm:grid-cols-3">
+                <div className="mt-3 grid min-w-0 gap-2 sm:grid-cols-2">
                   {PAYMENT_OPTIONS.map((option) => (
                     <label key={option} className="payment-option">
                       <input className="peer sr-only" type="radio" name="payment" value={option} checked={form.payment === option} onChange={updateField} disabled={submitState.status === 'loading'} />

@@ -545,3 +545,19 @@ export async function submitAdmission(admission, options = {}) {
 
   return normalizeSuccessfulMutation(payload);
 }
+
+export function studentDirectory({ token, signal, search = '', page = 0, id }) {
+  const path = id
+    ? '/admin/students/' + encodeURIComponent(id)
+    : '/admin/students?' + new URLSearchParams({ search, page });
+  return request(path, { token: requireToken(token), signal });
+}
+
+export function portalPassword(type, action, body, token) {
+  if (!['student', 'teacher'].includes(type) || !['change', 'forgot', 'reset'].includes(action)) {
+    throw new TypeError('Invalid account action');
+  }
+  return request('/' + type + '/' + action + '-password', {
+    method: 'POST', authType: 'portal', token, body, timeoutMs: 120000,
+  });
+}

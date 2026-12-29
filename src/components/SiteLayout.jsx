@@ -9,6 +9,8 @@ const routeNames = {
   '/about': 'About',
   '/admission': 'Admission',
   '/admin': 'Admin',
+  '/student-login': 'Student portal',
+  '/teacher-login': 'Teacher portal',
 };
 
 export default function SiteLayout() {

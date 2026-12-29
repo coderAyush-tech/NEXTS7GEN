@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import StudentDirectory from './StudentDirectory';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, KeyRound, UserRoundPlus, UsersRound } from 'lucide-react';
 import { createPortalAccount } from '../../services/api';
 import Button from '../Button';
@@ -113,7 +114,7 @@ function AccountForm({ type, token, onCreated }) {
       });
       setValues(type === 'student' ? EMPTY_STUDENT : EMPTY_TEACHER);
       setErrors({});
-      setStatus({ type: 'success', message: 'Account created. The credentials are shown once below.' });
+      setStatus({ type: 'success', message: 'Account created. The login details are below.' });
     } catch (error) {
       setStatus({
         type: 'error',
@@ -137,7 +138,7 @@ function AccountForm({ type, token, onCreated }) {
         </div>
       </div>
 
-      <form className="mt-6 grid gap-4 sm:grid-cols-2" noValidate onSubmit={handleSubmit} aria-busy={isSaving}>
+      <form className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2" noValidate onSubmit={handleSubmit} aria-busy={isSaving}>
         {config.fields.map((field) => (
           <FormField key={field.name} id={type + '-' + field.name} label={field.label} required={field.required} error={errors[field.name]}>
             {(ariaProps) => {
@@ -204,8 +205,8 @@ function CredentialNotice({ credentials, onDismiss }) {
           <h3 id="new-account-credentials" className="font-black text-[var(--text-strong)]">
             {credentials.type === 'student' ? 'Student' : 'Teacher'} credentials for {credentials.fullName}
           </h3>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">Share these with the account holder. The temporary password will not be saved or shown again after you close this notice.</p>
-          <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+          <p className="mt-1 text-sm text-[var(--text-muted)]">Share these with the account holder. {credentials.type === 'student' ? 'The temporary password is available in Student logins until changed.' : 'Save the teacher password before closing this notice.'}</p>
+          <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <dt className="text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">Login ID</dt>
               <dd className="mt-1 break-all font-mono font-bold text-[var(--text-strong)]">{credentials.credentialId}</dd>
@@ -230,9 +231,20 @@ function CredentialNotice({ credentials, onDismiss }) {
 
 export default function PortalAccountForms({ sessionToken }) {
   const [credentials, setCredentials] = useState(null);
+  const [createdId, setCreatedId] = useState('');
+  useEffect(() => {
+    if (credentials?.type !== 'student') return;
+    const hide = () => setCredentials(null);
+    const timer = setTimeout(hide, 60000);
+    document.addEventListener('visibilitychange', hide);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', hide);
+    };
+  }, [credentials]);
 
   return (
-    <section className="mt-8" aria-labelledby="portal-accounts-heading">
+    <section className="mt-8 min-w-0 [overflow-wrap:anywhere]" aria-labelledby="portal-accounts-heading">
       <div className="mb-5">
         <p className="eyebrow">Student and teacher access</p>
         <h2 id="portal-accounts-heading" className="mt-2 text-2xl font-black text-[var(--text-strong)]">Create portal logins</h2>
@@ -241,10 +253,14 @@ export default function PortalAccountForms({ sessionToken }) {
         </p>
       </div>
       <div className="grid min-w-0 gap-5 xl:grid-cols-2">
-        <AccountForm type="student" token={sessionToken} onCreated={setCredentials} />
+        <AccountForm type="student" token={sessionToken} onCreated={details => {
+          setCredentials(details);
+          setCreatedId(details.credentialId);
+        }} />
         <AccountForm type="teacher" token={sessionToken} onCreated={setCredentials} />
       </div>
       {credentials ? <CredentialNotice credentials={credentials} onDismiss={() => setCredentials(null)} /> : null}
+      <StudentDirectory key={createdId} token={sessionToken} createdId={createdId} />
     </section>
   );
 }
