@@ -1,4 +1,4 @@
-import StudentDirectory from './StudentDirectory';
+import PortalDirectory from './PortalDirectory';
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, KeyRound, UserRoundPlus, UsersRound } from 'lucide-react';
 import { createPortalAccount } from '../../services/api';
@@ -212,7 +212,7 @@ function CredentialNotice({ credentials, onDismiss }) {
           <h3 id="new-account-credentials" className="font-black text-[var(--text-strong)]">
             {credentials.type === 'student' ? 'Student' : 'Teacher'} credentials for {credentials.fullName}
           </h3>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">Keep these details private. {credentials.type === 'student' ? 'The temporary password is available in Student logins until changed.' : 'Save the teacher password before closing this notice.'}</p>
+          <p className="mt-1 text-sm text-[var(--text-muted)]">Keep these details private. The temporary password is available below until it is changed or reset.</p>
           <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <dt className="text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">Login ID</dt>
@@ -238,9 +238,13 @@ function CredentialNotice({ credentials, onDismiss }) {
 
 export default function PortalAccountForms({ sessionToken }) {
   const [credentials, setCredentials] = useState(null);
-  const [createdId, setCreatedId] = useState('');
+  const [createdIds, setCreatedIds] = useState({});
+  function onCreated(details) {
+    setCredentials(details);
+    setCreatedIds(previous => ({ ...previous, [details.type]: details.credentialId }));
+  }
   useEffect(() => {
-    if (credentials?.type !== 'student') return;
+    if (!credentials) return;
     const hide = () => setCredentials(null);
     const timer = setTimeout(hide, 60000);
     document.addEventListener('visibilitychange', hide);
@@ -260,14 +264,15 @@ export default function PortalAccountForms({ sessionToken }) {
         </p>
       </div>
       <div className="grid min-w-0 gap-5 xl:grid-cols-2">
-        <AccountForm type="student" token={sessionToken} onCreated={details => {
-          setCredentials(details);
-          setCreatedId(details.credentialId);
-        }} />
-        <AccountForm type="teacher" token={sessionToken} onCreated={setCredentials} />
+        <AccountForm type="student" token={sessionToken} onCreated={onCreated} />
+        <AccountForm type="teacher" token={sessionToken} onCreated={onCreated} />
       </div>
       {credentials ? <CredentialNotice credentials={credentials} onDismiss={() => setCredentials(null)} /> : null}
-      <StudentDirectory key={createdId} token={sessionToken} createdId={createdId} />
+      <div className="grid min-w-0 grid-cols-1 items-start gap-x-5 xl:grid-cols-2">
+        {['student', 'teacher'].map(type => (
+          <PortalDirectory key={type + (createdIds[type] || '')} token={sessionToken} type={type} />
+        ))}
+      </div>
     </section>
   );
 }

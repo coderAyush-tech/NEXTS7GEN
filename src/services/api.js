@@ -547,10 +547,12 @@ export async function submitAdmission(admission, options = {}) {
   return normalizeSuccessfulMutation(payload);
 }
 
-export function studentDirectory({ token, signal, search = '', page = 0, id }) {
+export function portalDirectory({ type, token, signal, search = '', page = 0, id }) {
+  if (!['student', 'teacher'].includes(type)) throw new TypeError('Invalid portal type');
+  const base = '/admin/' + type + 's';
   const path = id
-    ? '/admin/students/' + encodeURIComponent(id)
-    : '/admin/students?' + new URLSearchParams({ search, page });
+    ? base + '/' + encodeURIComponent(id)
+    : base + '?' + new URLSearchParams({ search, page });
   return request(path, { token: requireToken(token), signal });
 }
 

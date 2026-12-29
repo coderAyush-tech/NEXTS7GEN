@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import PortalPage from './PortalPage';
-import StudentDirectory from '../components/admin/StudentDirectory';
+import PortalDirectory from '../components/admin/PortalDirectory';
 
 function Navigation() {
   const go = useNavigate();
@@ -75,7 +75,7 @@ it('only loads the temporary password on selection and hides it when closed', as
   const mock = vi.fn(async url => Response.json(url.endsWith('/STU-123') ? {temporaryPassword:'temp-value'}
     : {students:[{id:'STU-123',profile:{fullName:'Demo Name'}}]}));
   vi.stubGlobal('fetch',mock);
-  render(<StudentDirectory token="admin" />);
+  render(<PortalDirectory type="student" token="admin" />);
   await screen.findByText('Demo Name');
   expect(mock).toHaveBeenCalledTimes(1);
   click('Demo Name');
@@ -83,4 +83,29 @@ it('only loads the temporary password on selection and hides it when closed', as
   expect(screen.getByText('STU-123')).toBeVisible();
   click('Demo Name');
   expect(screen.queryByText('temp-value')).toBeNull();
+});
+
+it('fetches teacher credentials only on click and rechecks availability after closing', async () => {
+  const mock = vi.fn()
+    .mockResolvedValueOnce(Response.json({ teachers: [
+      { id: 'TCH-321', profile: { fullName: 'Demo Teacher', subjects: ['Java', 'Math'] } },
+    ] }))
+    .mockResolvedValueOnce(Response.json({ credentialId: 'TCH-321', temporaryPassword: 'teacher-temp' }))
+    .mockResolvedValueOnce(Response.json({ credentialId: 'TCH-321', temporaryPassword: '' }));
+  vi.stubGlobal('fetch', mock);
+  render(<PortalDirectory type="teacher" token="admin" />);
+  await screen.findByText('Demo Teacher');
+  expect(screen.getByText('Java, Math')).toBeVisible();
+  expect(mock.mock.calls[0][0]).toMatch(/admin\/teachers\?/);
+  expect(screen.queryByText('teacher-temp')).toBeNull();
+  click(/Demo Teacher/);
+  expect(await screen.findByText('teacher-temp')).toBeVisible();
+  expect(screen.getByText('TCH-321')).toBeVisible();
+  expect(mock.mock.lastCall[0]).toMatch(/admin\/teachers\/TCH-321$/);
+  expect(mock.mock.lastCall[1].headers.Authorization).toBe('Bearer admin');
+  click(/Demo Teacher/);
+  expect(screen.queryByText('teacher-temp')).toBeNull();
+  click(/Demo Teacher/);
+  expect(await screen.findByText(/teacher can use Forgot password/)).toBeVisible();
+  expect(screen.queryByText('teacher-temp')).toBeNull();
 });
