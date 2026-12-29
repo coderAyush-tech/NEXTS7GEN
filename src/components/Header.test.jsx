@@ -46,7 +46,7 @@ describe('Header', () => {
       within(primaryNavigation)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Home', 'Courses', 'About', 'Admission']);
+    ).toEqual(['Home', 'Courses', 'About', 'Admission', 'Portal login']);
     expect(screen.queryByRole('link', { name: /admin/i })).not.toBeInTheDocument();
 
     const applyLink = screen.getByRole('link', { name: /apply now/i });

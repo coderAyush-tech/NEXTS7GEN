@@ -11,7 +11,11 @@ vi.mock('../services/api', () => ({ submitAdmission: vi.fn() }));
 
 const retry = vi.fn();
 const courses = [
-  { id: 1, name: 'React & Node' },
+  {
+    id: 1, name: 'React & Node',
+    oneTimePlan: { paymentsPaise: [950000], discountPaise: 50000 },
+    monthlyPlan: { paymentsPaise: [500000, 500000] },
+  },
   { id: 2, name: 'Java Full Stack' },
 ];
 
@@ -58,6 +62,20 @@ beforeEach(() => {
 });
 
 describe('AdmissionPage accessibility and course loading', () => {
+  it('shows the discount, both monthly dues and a failed confirmation without inviting a retry', async () => {
+    const user = userEvent.setup();
+    submitAdmission.mockResolvedValue({ studentEmailSent: false });
+    renderPage('/admission?course=React%20%26%20Node');
+    expect(screen.getByRole('radio', { name: /5% off.*₹9,500.*₹500/ })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: /Month 1 ₹5,000.*Month 2 ₹5,000/ }));
+    fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'Test Student' } });
+    fireEvent.change(screen.getByLabelText(/^email/i), { target: { value: 'test@example.com' } });
+    fireEvent.change(screen.getByLabelText(/^phone/i), { target: { value: '9876543210' } });
+    await user.click(screen.getByRole('button', { name: 'Submit application' }));
+    expect(await screen.findByText(/confirmation email could not be sent/i)).toBeVisible();
+    expect(submitAdmission.mock.calls[0][0].payment).toBe('Installments (2 Months)');
+  });
+
   it('updates the selected course when the URL changes on the same page', async () => {
     render(
       <MemoryRouter initialEntries={['/admission?course=React%20%26%20Node']}>

@@ -6,13 +6,29 @@ import ErrorState from '../components/ErrorState';
 import FormField from '../components/FormField';
 import useCourses from '../hooks/useCourses';
 import { submitAdmission } from '../services/api';
-import { displayText, normalizeCourse } from '../utils/display';
+import { normalizeCourse } from '../utils/display';
 
 const PAYMENT_OPTIONS = [
   'One Time Payment',
-  'Installments (3 Months)',
+  'Installments (2 Months)',
   'Scholarship',
 ];
+
+const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 });
+const money = (paise) => currency.format(paise / 100);
+
+function paymentSummary(option, course) {
+  if (option === PAYMENT_OPTIONS[2]) return option;
+  const full = option === PAYMENT_OPTIONS[0];
+  const plan = full ? course?.oneTimePlan : course?.monthlyPlan;
+  const label = full ? 'One Time Payment · 5% off' : '2 monthly installments';
+  if (!course) return label;
+  if (!plan) return label + ' · Contact the institute for fees';
+  const [first, second] = plan.paymentsPaise;
+  return full
+    ? label + ' · Pay ' + money(first) + ' (save ' + money(plan.discountPaise) + ')'
+    : label + ' · Month 1 ' + money(first) + ' · Month 2 ' + money(second);
+}
 
 const emptyForm = {
   name: '',
@@ -75,6 +91,7 @@ export default function AdmissionPage() {
   const selectedCourse = normalizedCourses.some((course) => course.name === form.course)
     ? form.course
     : '';
+  const courseDetails = courses.find((course) => course.name === selectedCourse);
   const validation = validate({ ...form, course: selectedCourse });
   const completedFields = ['name', 'email', 'phone', 'course'].filter((field) => !validation[field]).length;
 
@@ -104,7 +121,7 @@ export default function AdmissionPage() {
     setSubmitState({ status: 'loading', message: 'Submitting your application…' });
 
     try {
-      await submitAdmission({
+      const result = await submitAdmission({
         name: form.name.trim(),
         email: form.email.trim(),
         phone: form.phone.trim(),
@@ -115,7 +132,11 @@ export default function AdmissionPage() {
       });
       setSubmitState({
         status: 'success',
-        message: 'Application submitted successfully. The institute will follow up using the details you provided.',
+        message: result?.studentEmailSent === false
+          ? 'Application saved, but your confirmation email could not be sent. Please contact the institute. No need to reapply.'
+          : result?.studentEmailSent === true
+            ? 'Application submitted successfully. A confirmation email has been sent.'
+            : 'Application submitted successfully. The institute will follow up using the details you provided.',
       });
       setForm(emptyForm);
       setErrors({});
@@ -202,7 +223,7 @@ export default function AdmissionPage() {
                       <input className="peer sr-only" type="radio" name="payment" value={option} checked={form.payment === option} onChange={updateField} disabled={submitState.status === 'loading'} />
                       <span className="inline-flex min-h-11 w-full items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--input)] px-3 py-2.5 text-sm font-semibold text-[var(--text)] peer-checked:border-cyan-500 peer-checked:bg-cyan-500/10 peer-checked:text-[var(--text-strong)] peer-focus-visible:ring-2 peer-focus-visible:ring-cyan-500">
                         <Check className={`h-4 w-4 shrink-0 ${form.payment === option ? 'opacity-100' : 'opacity-20'}`} aria-hidden="true" />
-                        <span className="[overflow-wrap:anywhere]">{option}</span>
+                        <span className="[overflow-wrap:anywhere]">{paymentSummary(option, courseDetails)}</span>
                       </span>
                     </label>
                   ))}
@@ -250,7 +271,7 @@ export default function AdmissionPage() {
                 <PreviewRow label="Email" value={form.email} />
                 <PreviewRow label="Phone" value={form.phone} />
                 <PreviewRow label="Course" value={selectedCourse} />
-                <PreviewRow label="Payment" value={displayText(form.payment)} />
+                <PreviewRow label="Payment" value={paymentSummary(form.payment, courseDetails)} />
                 <PreviewRow label="Message" value={form.message} />
               </dl>
             </div>

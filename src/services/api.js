@@ -326,7 +326,8 @@ async function request(path, options = {}) {
 export async function fetchCourses(options = {}) {
   options = normalizeOptions(options);
   const path = '/courses';
-  const payload = await request(path, options);
+  // The first course request may wake the Render free instance.
+  const payload = await request(path, { timeoutMs: 120_000, ...options });
   return findArray(payload, 'courses', `${API_BASE}${path}`);
 }
 
@@ -528,6 +529,7 @@ export async function deleteAdmin(username, options = {}) {
 export async function submitAdmission(admission, options = {}) {
   options = normalizeOptions(options);
   const payload = await request('/admissions', {
+    timeoutMs: 120_000,
     ...options,
     method: 'POST',
     body: {
