@@ -15,6 +15,7 @@ it.each(['student', 'teacher'])('edits and confirms removal of a %s without fetc
   const changes = [];
   vi.stubGlobal('fetch', vi.fn(async (url, options) => {
     const path = String(url).split('?')[0];
+    if (path.endsWith('/classroom/batches')) return Response.json(['Morning','Evening']);
     if (path.endsWith('/' + type + 's')) return Response.json({ [type + 's']: profile ? [{ id, profile }] : [] });
     if (path.endsWith('/' + id + '/profile')) return Response.json({ profile, hasTemporaryPassword: true });
     expect(path.endsWith('/' + type + 's/' + id)).toBe(true);
@@ -32,9 +33,15 @@ it.each(['student', 'teacher'])('edits and confirms removal of a %s without fetc
   fireEvent.change(await screen.findByDisplayValue('Demo Test'), { target: { value: 'Updated' } });
   fireEvent.change(screen.getByDisplayValue('demo@example.com'), { target: { value: 'new@example.com' } });
   expect(screen.getByText(/temporary password will expire/)).toBeTruthy();
+  if (type === 'teacher') {
+    await click('Choose existing student batches');
+    fireEvent.click(await screen.findByLabelText('Morning'));
+    fireEvent.click(screen.getByLabelText('Evening'));
+  }
   await click('Save changes');
   await click('Delete Updated');
   expect(profile.email).toBe('new@example.com');
+  if (type === 'teacher') expect(profile.batches).toBe('Morning\nEvening');
   if (type === 'teacher') expect(profile.subjects).toEqual(['Java', 'Math']);
   expect(screen.getByText(id)).toBeTruthy();
   await click('Cancel');

@@ -28,7 +28,7 @@ async function login() {
   fill(/^(student|teacher) id/i, 'test-id');
   fill(/^password/i, 'example');
   click(/sign in to/i);
-  await screen.findByText('Test User', {selector:'h2'});
+  await screen.findByRole('button', {name:'Account menu'});
 }
 
 it.each(['student','teacher'])('discards the %s session on Back, including Forward navigation', async type => {
@@ -40,12 +40,13 @@ it.each(['student','teacher'])('discards the %s session on Back, including Forwa
   click('Forward');
   expect(screen.getByRole('button',{name:/sign in to/i})).toBeVisible();
   expect(sessionStorage.getItem('next7gen.' + type + '.token')).toBeNull();
-  expect(mock).toHaveBeenCalledTimes(2);
+  expect(mock).toHaveBeenCalledTimes(3);
 });
 
 it('changes the password and requires a fresh login', async () => {
   const mock = setup('student');
   await login();
+  click('Account menu');
   click('Change password');
   fill('Current password','old');
   fill(/^New password/,'new-password');

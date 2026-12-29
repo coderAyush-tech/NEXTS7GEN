@@ -24,6 +24,7 @@ export const accountForms = {
       { name: 'email', label: 'Email', type: 'email', required: true, autoComplete: 'email' },
       { name: 'phone', label: 'Phone', type: 'tel', required: true, autoComplete: 'tel' },
       { name: 'subjects', label: 'Subjects or courses taught', required: true },
+      { name: 'batches', label: 'Assigned batches (one exact batch name per line)', as: 'textarea' },
       { name: 'qualification', label: 'Qualifications' },
       { name: 'joiningDate', label: 'Joining date', type: 'date' },
       { name: 'address', label: 'Address', as: 'textarea' },

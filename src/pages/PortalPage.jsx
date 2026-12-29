@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, LogOut, UserRound, UsersRound } from 'lucide-react';
+import Dashboard from '../classroom/Dashboard';
+import { ArrowRight, UserRound, UsersRound } from 'lucide-react';
 import PasswordPanel from '../components/PasswordPanel';
 import { Link, useLocation } from 'react-router-dom';
 import Button from '../components/Button';
@@ -181,6 +182,16 @@ function PortalContent({ type }) {
     setError('');
   }
 
+  if (profile) return (
+    <Dashboard type={type} token={sessionToken} profile={profile} logout={handleLogout}
+      changed={() => {
+        handleLogout();
+        setNotice('Password updated. Sign in with your new password.');
+      }}>
+      <ProfileDetails type={type} profile={profile} />
+    </Dashboard>
+  );
+
   return (
     <div className="page-section [overflow-wrap:anywhere]">
       <section className="site-container max-w-5xl" aria-labelledby="portal-heading">
@@ -203,30 +214,6 @@ function PortalContent({ type }) {
           <div className="mt-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6" role="status" aria-live="polite">
             Loading your profile…
           </div>
-        ) : profile ? (
-          <section className="mt-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-8" aria-labelledby="profile-heading">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-strong)] pb-6">
-              <div className="flex min-w-0 items-start gap-3">
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-700 dark:text-cyan-300">
-                  <Icon className="size-5" aria-hidden="true" />
-                </div>
-                <div className="min-w-0">
-                  <p className="eyebrow">Your account</p>
-                  <h2 id="profile-heading" className="mt-2 break-words text-2xl font-black text-[var(--text-strong)]">
-                    {profileValue(profile.fullName) || label + ' profile'}
-                  </h2>
-                </div>
-              </div>
-              <Button variant="secondary" onClick={handleLogout}>
-                <LogOut className="size-4" aria-hidden="true" /> Sign out
-              </Button>
-            </div>
-            <ProfileDetails type={type} profile={profile} />
-            <PasswordPanel type={type} token={sessionToken} onChanged={() => {
-              handleLogout();
-              setNotice('Password updated. Sign in with your new password.');
-            }} />
-          </section>
         ) : (
           <section className="mt-10 grid min-w-0 gap-8 border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,0.55fr)]" aria-label={recovering ? "Password recovery" : label + " sign in"}>
             <div className="min-w-0">

@@ -82,10 +82,10 @@ export default function PortalAccountDialog({ type, token, action, onClose, onDo
           <p className="mt-4 font-bold">{name}</p>
           <code className="block break-all text-sm text-[var(--text-muted)]">{id}</code>
           {deleting ? (
-            <p className="mt-5 text-sm leading-6">This permanently removes the profile and portal access. This action cannot be undone.</p>
+            <p className="mt-5 text-sm leading-6">This permanently removes the profile and portal access. {type === 'student' && 'Private files, leave requests and attendance will also be deleted. '}This action cannot be undone.</p>
           ) : values ? (
             <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <AccountFields prefix={'edit-' + type} type={type} values={values} setValues={setValues}
+              <AccountFields token={token} prefix={'edit-' + type} type={type} values={values} setValues={setValues}
                 errors={errors} setErrors={setErrors} isSaving={busy} />
               {values.email.trim() !== original.profile.email && (
                 <p role="status" className="rounded-lg bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200 sm:col-span-2">

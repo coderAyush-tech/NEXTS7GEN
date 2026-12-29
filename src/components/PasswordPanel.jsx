@@ -5,8 +5,8 @@ import Button from './Button';
 const field = 'mt-2 block min-h-12 w-full min-w-0 rounded-lg border border-[var(--border-strong)] bg-[var(--input)] px-3 text-base text-[var(--text-strong)]';
 const link = 'min-h-11 text-sm font-bold text-cyan-700 underline underline-offset-4 dark:text-cyan-300';
 
-export default function PasswordPanel({ type, token, initialId, onChanged, onToggle }) {
-  const [mode, setMode] = useState('');
+export default function PasswordPanel({ type, token, initialId, startChange = false, onChanged, onToggle }) {
+  const [mode, setMode] = useState(startChange ? 'change' : '');
   const [id, setId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

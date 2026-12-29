@@ -22,6 +22,7 @@ const EMPTY_TEACHER = {
   email: '',
   phone: '',
   subjects: '',
+  batches: '',
   qualification: '',
   joiningDate: '',
   address: '',
@@ -95,7 +96,7 @@ function AccountForm({ type, token, onCreated }) {
       </div>
 
       <form className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2" noValidate onSubmit={handleSubmit} aria-busy={isSaving}>
-        <AccountFields type={type} values={values} setValues={setValues} errors={errors} setErrors={setErrors} isSaving={isSaving} />
+        <AccountFields token={token} type={type} values={values} setValues={setValues} errors={errors} setErrors={setErrors} isSaving={isSaving} />
 
         <div className="sm:col-span-2">
           {status.message ? (

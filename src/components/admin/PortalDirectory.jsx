@@ -106,7 +106,7 @@ export default function PortalDirectory({ token, type, onChanged }) {
                     <strong>{profile.fullName}</strong>
                     <span className="block text-sm text-[var(--text-muted)]">
                       {type === 'teacher'
-                        ? [profile.subjects].flat().filter(Boolean).join(', ')
+                        ? [[profile.subjects].flat().filter(Boolean).join(', '), profile.batches?.split(/\r?\n/).join(', ')].filter(Boolean).join(' · ')
                         : [profile.course, profile.batch].filter(Boolean).join(' · ')}
                     </span>
                   </span>

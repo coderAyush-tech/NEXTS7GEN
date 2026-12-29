@@ -556,6 +556,14 @@ export function portalDirectory({ type, token, signal, search = '', page = 0, id
   return request(path, { token: requireToken(token), signal });
 }
 
+export function classroom(token, method = 'GET', body, suffix = '', signal) {
+  return request('/classroom' + suffix, { token, method, body, signal, authType: 'portal', timeoutMs: 120000 });
+}
+
+export function availableBatches(token) {
+  return request('/classroom/batches', { token: requireToken(token) });
+}
+
 export function managePortalAccount(type, id, { token, method = 'GET', body, signal }) {
   if (!['student', 'teacher'].includes(type) || !id || !['GET','PUT','DELETE'].includes(method)) {
     throw new TypeError('Invalid account action');

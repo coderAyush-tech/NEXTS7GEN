@@ -1,0 +1,132 @@
+#root:has(.classroom) :is(header:not(.dash-header),footer) {display:none}
+.classroom {
+  --ink:#0b1830; --muted:#455672; --line:#d9e1ec; --accent:#00766e;
+  --paper:#fff; --wash:#f5f7fc; --mint:#ccfaf3; --height:78px;
+  background:var(--wash); color:var(--ink); min-height:100dvh;
+  font-size:16px; overflow-wrap:anywhere; color-scheme:light;
+}
+[data-theme=dark] .classroom {
+  --ink:#ebf5ff; --muted:#bbcede; --paper:#112237; --wash:#071622;
+  --line:#32485b; --mint:#144948; --accent:#61ebdc; color-scheme:dark;
+}
+.classroom :is(button,a,summary) {cursor:pointer}
+.classroom button:disabled {opacity:.55;cursor:wait}
+.classroom button,.classroom a,.dash-header,.dash-card h2,.actions,.recipient,.dash-line,.stats,.next-class p,.classroom aside a span {
+  display:flex; align-items:center; gap:11px;
+}
+.classroom :is(button,a) {min-height:42px; font-weight:600}
+.classroom svg {flex-shrink:0}
+.classroom small {display:block;font-size:14px;font-weight:400;color:var(--muted)}
+.dash-header {background:var(--paper);padding:0 3%;border-bottom:1px solid var(--line);height:var(--height);position:sticky;top:0;z-index:30}
+.dash-header>button:not(.brand) {justify-content:center;width:42px}
+.dash-header .brand {font-size:29px;letter-spacing:-1px;font-weight:950;line-height:1;margin-right:auto;text-align:left;gap:6px}
+.brand small {font-size:9px;font-weight:800;letter-spacing:1.45px;margin-top:5px}
+.bell {position:relative}
+.bell i {position:absolute;width:10px;height:10px;border-radius:100%;background:#ef3838;top:7px;right:8px;border:1px solid white}
+.initials {display:grid;place-items:center;background:var(--mint);font-size:17px;font-weight:700;width:43px;height:43px;flex-shrink:0;border-radius:50%}
+.account {position:relative;height:100%;display:flex;align-items:center}
+.account .initials {background:#00464b;color:white}
+.popup {position:absolute;top:calc(100% - 3px);right:0;width:min(294px,93vw);max-height:calc(100dvh - var(--height));overflow:auto;background:var(--paper);padding:9px 0;box-shadow:0 10px 26px #07163130;border-radius:13px;border:1px solid var(--line)}
+.popup button {width:100%;text-align:left;padding:9px 20px;font-weight:500}
+.popup button:first-child {font-size:20px;font-weight:750;border-bottom:1px solid var(--line);padding-bottom:14px}
+.popup svg {width:19px}
+.popup .signout {color:#df3333}
+.popup button:hover,.classroom aside button:hover,.people button:hover {background:var(--wash)}
+.dash-layout {display:grid;grid-template-columns:clamp(226px,19vw,302px) minmax(0,1fr)}
+.classroom aside {position:sticky;top:var(--height);height:calc(100dvh - var(--height));overflow:auto;background:var(--paper);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:7px;padding:28px 14px 18px}
+.classroom aside button {font-size:16px;min-height:51px;padding:10px 14px;gap:14px;border-radius:10px;text-align:left}
+.classroom aside button[aria-current],.people button[aria-pressed=true] {background:var(--mint)}
+.classroom aside b {background:#ffb323;color:#251300;border-radius:100%;padding:0 7px;margin-left:auto}
+.classroom aside a {margin-top:auto;display:block;padding:24px 14px 5px;border-top:1px solid var(--line);min-height:95px}
+.classroom aside a span+span {margin-top:8px}
+.classroom .mobile-nav,.classroom .shade {display:none}
+.dash-main {padding:clamp(18px,2.3vw,45px);margin:0 auto;width:100%;max-width:1550px;min-width:0}
+.dash-main h1 {font-size:clamp(28px,3vw,48px);line-height:1.18;font-weight:800;letter-spacing:-.04em;margin-bottom:8px}
+.dash-main>p {font-size:19px;color:var(--muted)}
+.workspace {display:grid;gap:20px;align-items:start;margin-top:24px}
+.faculty {grid-template-columns:1fr 1.06fr 1fr}
+.pair {grid-template-columns:1fr 1.15fr}
+.learner {grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+.learner .stats {min-height:160px}
+.learner .next-class {grid-column:1/-1}
+@media(min-width:701px){.learner .dash-card {align-self:stretch}}
+.faculty .next-class {grid-column:1/-1}
+.next-class {position:relative;isolation:isolate;overflow:hidden;padding:26px 32px;border-radius:16px;color:#fff;background:linear-gradient(118deg,#03234a,#002b58 62%,#001c36)}
+.next-class>svg {position:absolute;right:0;bottom:0;width:57%;height:100%;fill:none;stroke:#02e5ea;stroke-width:.5;opacity:.65;z-index:-1;mask-image:linear-gradient(90deg,transparent,black)}
+.next-class strong {color:#60fff2;letter-spacing:1.5px;font-size:15px}
+.next-class h2 {font-size:clamp(24px,2.5vw,38px);font-weight:750;line-height:1.2;margin:5px 0}
+.next-class p {margin:4px 0}
+.next-class a {display:inline-flex;border-radius:9px;background:#43f6eb;color:#011f34;padding:10px 22px;font-size:18px;margin-top:13px}
+.dash-card {background:var(--paper);border:1px solid var(--line);box-shadow:0 2px 6px #17345106;border-radius:15px;padding:clamp(16px,1.55vw,28px);min-width:0}
+.dash-main>.dash-card {margin-top:20px}
+.dash-card h2 {font-size:clamp(21px,1.7vw,29px);line-height:1.2;font-weight:780;letter-spacing:-.03em;margin-bottom:18px}
+.dash-card h3 {font-size:19px;font-weight:750;margin:10px 0}
+.dash-card p {color:var(--muted);margin:6px 0}
+.dash-card form {display:grid;gap:13px;grid-template-columns:minmax(0,1fr);margin-top:14px}
+.dash-card label {font-weight:600;font-size:14px;display:block;min-width:0}
+.dash-card :is(input:not([type=checkbox]),select,textarea) {display:block;min-height:45px;max-width:100%;width:100%;border-radius:9px;padding:9px 11px;border:1px solid #93a6bd;background:var(--paper);font-size:16px;color:var(--ink);font-weight:400;min-width:0}
+.dash-card label input {margin-top:5px}
+.dash-card :is(button,summary,a) {color:var(--accent);font-weight:650;text-align:left}
+.dash-card button:hover,.dash-card summary:hover {text-decoration:underline}
+.dash-card button.solid {border-radius:9px;background:#00756e;color:white;justify-content:center;padding:9px 15px;min-height:45px}
+.dash-card .bulk {display:flex;gap:8px;align-items:center}
+.dash-card .bulk input {width:18px;height:18px;margin:0}
+.lookup {position:relative}
+.lookup svg {position:absolute;left:12px;top:13px}
+.roster .lookup input {padding-left:38px}
+.roster select {margin:12px 0}
+.people {max-height:420px;overflow:auto}
+.people button {padding:12px 9px;border-radius:10px;color:var(--ink);width:100%}
+.people button>span:nth-child(2) {flex:1}
+.people button small {font-size:13px}
+.recipient h2 {margin:0}
+.leave-row {padding:14px;border-radius:10px;background:#fff1ce;color:#472800;margin:15px 0}
+.leave-row p {color:#593600}
+.actions {margin-top:12px;flex-wrap:wrap}
+.actions button+button {border-radius:9px;padding:9px 15px;background:white;color:#00554f;border:1px solid}
+.dash-card .drop {display:grid;justify-items:center;gap:5px;text-align:center;padding:16px 10px;color:var(--accent);border:2px dashed #6b999f;border-radius:9px;cursor:pointer}
+.dash-card .drop input[type=file] {border:0;padding:3px;font-size:13px;min-height:26px;cursor:pointer}
+.dash-card .drop input::file-selector-button {color:var(--accent);font-weight:bold;cursor:pointer;margin-right:8px}
+.dash-line {border-top:1px solid var(--line);padding:13px 0;justify-content:space-between;flex-wrap:wrap;width:100%}
+.dash-line>:first-child:not(.stamp),.dash-line .stamp+a {flex:1;min-width:110px}
+.dash-line .stamp+a {display:block;color:var(--ink)}
+.dash-line button {gap:5px;font-size:14px}
+.stamp,.pending,.done {background:var(--mint);border-radius:8px;padding:5px 9px;font-size:14px}
+.pending {background:#ffebbb;color:#804000}
+.stats {display:flex;flex-wrap:wrap;justify-content:space-evenly;margin:15px 0;font-weight:600}
+.stats>div {display:grid;place-items:center;width:136px;height:136px;border-radius:50%;background:conic-gradient(#00b198 var(--progress),var(--line) 0)}
+.stats b {border-radius:50%;background:var(--paper);display:grid;place-items:center;width:114px;height:114px;font-size:31px}
+.dash-card .bulletin,.bulletin,.feedback {background:var(--mint);color:var(--ink);border-radius:9px;padding:13px;margin:14px 0}
+.feedback .dash-line {border:none;padding:0}
+.toast {position:fixed;bottom:20px;right:20px;z-index:40;border-radius:12px;color:white;background:#00253d;max-width:90%;padding:16px 20px;box-shadow:0 4px 24px #0002}
+@media(max-width:1220px){
+  .faculty {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .faculty .schedule {grid-column:1/-1}
+  .learner {grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+}
+@media(max-width:980px){
+  .classroom {--height:66px}
+  .dash-layout {display:block}
+  .classroom aside {display:none}
+  .classroom aside.shown {display:flex;position:fixed;left:0;z-index:28;width:min(83vw,290px)}
+  .classroom .mobile-nav {display:flex}
+  .classroom .shade {display:block;position:fixed;inset:0;background:#01172a66;z-index:27;width:100%}
+}
+@media(max-width:700px){
+  .workspace {grid-template-columns:minmax(0,1fr);gap:15px;margin-top:18px}
+  .learner .dash-card:nth-child(4) {grid-row:3}
+  .dash-header {gap:1px;padding:0 9px}
+  .dash-header .brand {font-size:18px;gap:3px}
+  .brand small {font-size:6px;letter-spacing:.65px}
+  .brand svg {width:31px}
+  .dash-header>button:not(.brand) {width:35px}
+  .account button {gap:3px}
+  .account .initials {width:35px;height:35px;font-size:14px}
+  .account>button svg {display:none}
+  .next-class {padding:19px}
+  .next-class>svg {opacity:.35}
+  .dash-main {padding:20px 13px}
+  .dash-main>p {font-size:16px}
+  .people {max-height:220px}
+  .learner .stats {min-height:0}
+}
