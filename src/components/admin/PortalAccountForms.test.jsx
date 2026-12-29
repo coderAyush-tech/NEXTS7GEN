@@ -64,7 +64,7 @@ it('loads the newly created teacher into the teacher directory without a manual 
   fireEvent.click(form.getByRole('button', { name: /ID and password/ }));
   await waitFor(() => {
     const directory = within(screen.getByRole('region', { name: 'Teacher logins' }));
-    expect(directory.getByRole('button', { name: /Demo Account/ })).toBeVisible();
+    expect(directory.getByRole('button', { name: /^Demo Account/ })).toBeVisible();
   });
   expect(screen.getByText('No students found.')).toBeVisible();
 });

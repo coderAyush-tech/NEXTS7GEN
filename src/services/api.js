@@ -556,6 +556,16 @@ export function portalDirectory({ type, token, signal, search = '', page = 0, id
   return request(path, { token: requireToken(token), signal });
 }
 
+export function managePortalAccount(type, id, { token, method = 'GET', body, signal }) {
+  if (!['student', 'teacher'].includes(type) || !id || !['GET','PUT','DELETE'].includes(method)) {
+    throw new TypeError('Invalid account action');
+  }
+  const path = '/admin/' + type + 's/' + encodeURIComponent(id);
+  return request(method === 'GET' ? path + '/profile' : path, {
+    method, token: requireToken(token), signal, body, timeoutMs: 120_000,
+  });
+}
+
 export function portalPassword(type, action, body, token) {
   if (!['student', 'teacher'].includes(type) || !['change', 'forgot', 'reset'].includes(action)) {
     throw new TypeError('Invalid account action');

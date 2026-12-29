@@ -98,14 +98,14 @@ it('fetches teacher credentials only on click and rechecks availability after cl
   expect(screen.getByText('Java, Math')).toBeVisible();
   expect(mock.mock.calls[0][0]).toMatch(/admin\/teachers\?/);
   expect(screen.queryByText('teacher-temp')).toBeNull();
-  click(/Demo Teacher/);
+  click(/^Demo Teacher/);
   expect(await screen.findByText('teacher-temp')).toBeVisible();
   expect(screen.getByText('TCH-321')).toBeVisible();
   expect(mock.mock.lastCall[0]).toMatch(/admin\/teachers\/TCH-321$/);
   expect(mock.mock.lastCall[1].headers.Authorization).toBe('Bearer admin');
-  click(/Demo Teacher/);
+  click(/^Demo Teacher/);
   expect(screen.queryByText('teacher-temp')).toBeNull();
-  click(/Demo Teacher/);
+  click(/^Demo Teacher/);
   expect(await screen.findByText(/teacher can use Forgot password/)).toBeVisible();
   expect(screen.queryByText('teacher-temp')).toBeNull();
 });

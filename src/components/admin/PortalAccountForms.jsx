@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, KeyRound, UserRoundPlus, UsersRound } from 'lucide-react';
 import { createPortalAccount } from '../../services/api';
 import Button from '../Button';
-import FormField from '../FormField';
+import AccountFields from './AccountFields';
+import { accountForms, validateAccount } from './portalFormConfig';
 
 const EMPTY_STUDENT = {
   fullName: '',
@@ -26,56 +27,6 @@ const EMPTY_TEACHER = {
   address: '',
   notes: '',
 };
-
-const inputClassName =
-  'min-h-12 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--input)] px-3.5 py-3 text-base text-[var(--text-strong)] placeholder:text-[var(--text-muted)] focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 disabled:cursor-not-allowed disabled:opacity-60';
-
-const accountForms = {
-  student: {
-    title: 'Create student login',
-    button: 'Create student ID and password',
-    fields: [
-      { name: 'fullName', label: 'Student full name', required: true, autoComplete: 'name' },
-      { name: 'email', label: 'Email', type: 'email', required: true, autoComplete: 'email' },
-      { name: 'phone', label: 'Phone', type: 'tel', required: true, autoComplete: 'tel' },
-      { name: 'course', label: 'Course', required: true },
-      { name: 'batch', label: 'Batch or schedule' },
-      { name: 'enrollmentDate', label: 'Enrollment date', type: 'date' },
-      { name: 'address', label: 'Address', as: 'textarea' },
-      { name: 'notes', label: 'Additional student details', as: 'textarea' },
-    ],
-  },
-  teacher: {
-    title: 'Create teacher login',
-    button: 'Create teacher ID and password',
-    fields: [
-      { name: 'fullName', label: 'Teacher full name', required: true, autoComplete: 'name' },
-      { name: 'email', label: 'Email', type: 'email', required: true, autoComplete: 'email' },
-      { name: 'phone', label: 'Phone', type: 'tel', required: true, autoComplete: 'tel' },
-      { name: 'subjects', label: 'Subjects or courses taught', required: true },
-      { name: 'qualification', label: 'Qualifications' },
-      { name: 'joiningDate', label: 'Joining date', type: 'date' },
-      { name: 'address', label: 'Address', as: 'textarea' },
-      { name: 'notes', label: 'Additional teacher details', as: 'textarea' },
-    ],
-  },
-};
-
-function validateAccount(type, values) {
-  const errors = {};
-  if (!values.fullName.trim()) errors.fullName = 'Enter a full name.';
-  if (type === 'student' && !values.course.trim()) errors.course = 'Enter the student course.';
-  if (type === 'teacher' && !values.subjects.trim()) errors.subjects = 'Enter the teacher subjects.';
-  if (!values.email.trim()) errors.email = 'Enter the registered email.';
-  if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
-    errors.email = 'Enter a valid email address.';
-  }
-  const phoneDigits = values.phone.replace(/\D/g, '');
-  if (!/^[\d+()\-.\s]+$/.test(values.phone.trim()) || phoneDigits.length < 7 || phoneDigits.length > 15) {
-    errors.phone = 'Enter a valid phone number.';
-  }
-  return errors;
-}
 
 function AccountForm({ type, token, onCreated }) {
   const config = accountForms[type];
@@ -144,28 +95,7 @@ function AccountForm({ type, token, onCreated }) {
       </div>
 
       <form className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2" noValidate onSubmit={handleSubmit} aria-busy={isSaving}>
-        {config.fields.map((field) => (
-          <FormField key={field.name} id={type + '-' + field.name} label={field.label} required={field.required} error={errors[field.name]}>
-            {(ariaProps) => {
-              const sharedProps = {
-                ...ariaProps,
-                id: type + '-' + field.name,
-                name: field.name,
-                value: values[field.name],
-                onChange: (event) => {
-                  setValues((current) => ({ ...current, [field.name]: event.target.value }));
-                  setErrors((current) => ({ ...current, [field.name]: undefined }));
-                },
-                disabled: isSaving,
-                className: inputClassName,
-                autoComplete: field.autoComplete,
-              };
-              return field.as === 'textarea'
-                ? <textarea {...sharedProps} rows="3" maxLength="1000" />
-                : <input {...sharedProps} type={field.type || 'text'} />;
-            }}
-          </FormField>
-        ))}
+        <AccountFields type={type} values={values} setValues={setValues} errors={errors} setErrors={setErrors} isSaving={isSaving} />
 
         <div className="sm:col-span-2">
           {status.message ? (
@@ -258,7 +188,7 @@ export default function PortalAccountForms({ sessionToken }) {
     <section className="mt-8 min-w-0 [overflow-wrap:anywhere]" aria-labelledby="portal-accounts-heading">
       <div className="mb-5">
         <p className="eyebrow">Student and teacher access</p>
-        <h2 id="portal-accounts-heading" className="mt-2 text-2xl font-black text-[var(--text-strong)]">Create portal logins</h2>
+        <h2 id="portal-accounts-heading" className="mt-2 text-2xl font-black text-[var(--text-strong)]">Manage portal logins</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--text-muted)]">
           Each account holder receives their login details and portal link at the email you enter.
         </p>
@@ -270,7 +200,8 @@ export default function PortalAccountForms({ sessionToken }) {
       {credentials ? <CredentialNotice credentials={credentials} onDismiss={() => setCredentials(null)} /> : null}
       <div className="grid min-w-0 grid-cols-1 items-start gap-x-5 xl:grid-cols-2">
         {['student', 'teacher'].map(type => (
-          <PortalDirectory key={type + (createdIds[type] || '')} token={sessionToken} type={type} />
+          <PortalDirectory key={type + (createdIds[type] || '')} token={sessionToken} type={type}
+            onChanged={id => setCredentials(current => current?.credentialId === id ? null : current)} />
         ))}
       </div>
     </section>
