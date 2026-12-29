@@ -44,12 +44,14 @@ export default function Dashboard({ type, token, profile, children, logout, chan
       if (controller.signal.aborted) return;
       if ([401,403].includes(e.status)) signOut.current();
       else setError('Could not refresh your dashboard. Please retry.');
+    } finally {
+      if (request.current === controller) request.current = null;
     }
   },[token]);
 
   useEffect(()=>{
     refresh();
-    const tick = ()=>{if (!document.hidden && !lock.current) refresh();};
+    const tick = ()=>{if (!document.hidden && !lock.current && !request.current) refresh();};
     const timer = setInterval(tick,45000);
     const close = e=>{
       if (e.key==='Escape') { setMenu(false); setDrawer(false); }

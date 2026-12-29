@@ -1,0 +1,27 @@
+.connection-panel {
+  position:fixed; bottom:max(20px,env(safe-area-inset-bottom)); right:20px; z-index:90;
+  width:min(425px,calc(100% - 32px)); padding:21px 40px 20px 19px;
+  display:grid; grid-template-columns:46px 1fr; gap:16px;
+  border:1px solid #437388; border-radius:20px;
+  background:radial-gradient(ellipse at 5% 10%,#114762,transparent 59%),#061c35;
+  box-shadow:0 14px 44px #03182d3d; color:#fff; text-align:left;
+  animation:connection-rise .3s ease-out;
+}
+.connection-panel strong {font-size:17px;line-height:1.4;letter-spacing:-.025em}
+.connection-panel p {font-size:14px;line-height:1.5;color:#cae4f6;margin:5px 0 0}
+.connection-icon {
+  width:46px;height:46px;border-radius:15px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#6bffed,#03c6f8);color:#05233b;
+  font-weight:1000;font-size:27px;font-style:italic;
+}
+.connection-panel>div:nth-child(2) {min-width:0;overflow-wrap:anywhere}
+.connection-meter {display:flex;align-items:center;gap:12px;margin-top:13px;font-size:12px;color:#77f7e5;font-weight:600}
+.connection-meter div {flex:1;height:4px;overflow:hidden;border-radius:5px;background:#32516c}
+.connection-meter i {display:block;width:40%;height:100%;background:#52ffe8;border-radius:5px;animation:connection-slide 1.5s ease-in-out infinite alternate}
+.connection-panel button {cursor:pointer;display:flex;align-items:center;justify-content:center;min-height:40px;gap:8px}
+.connection-close {position:absolute;top:6px;right:4px;width:40px;color:#cae4f6}
+.connection-retry {background:#50f6de;border-radius:9px;padding:0 14px;font-weight:bold;color:#092139;margin-top:12px;font-size:14px}
+@keyframes connection-slide {to {transform:translateX(150%)}}
+@keyframes connection-rise {from {transform:translateY(12px);opacity:0}}
+@media(max-width:550px){.connection-panel {right:16px;bottom:max(14px,env(safe-area-inset-bottom));gap:11px;padding:17px 35px 16px 14px}}
+@media(prefers-reduced-motion:reduce){.connection-panel,.connection-meter i {animation:none}}

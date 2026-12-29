@@ -1,3 +1,4 @@
+import { connectionEnabled, noteResponse, waitForServer } from './connection';
 import {
   clearAuth,
   isJwtExpired,
@@ -8,7 +9,7 @@ import {
 const configuredApiBase = import.meta.env?.VITE_API_BASE_URL?.trim().replace(/\/+$/, '');
 const productionApiBase = 'https://next7gen-backend.onrender.com/api';
 export const API_BASE = configuredApiBase || (import.meta.env?.PROD ? productionApiBase : '/api');
-export const API_TIMEOUT_MS = 12_000;
+export const API_TIMEOUT_MS = 25_000;
 
 const WRAPPER_KEYS = ['data', 'result', 'payload'];
 
@@ -216,7 +217,43 @@ function requireToken(explicitToken) {
   return normalized;
 }
 
+function retryable(error) {
+  return ['NETWORK_ERROR','TIMEOUT'].includes(error.code)
+    || [408,502,503,504].includes(error.status)
+    || (error.code === 'INVALID_RESPONSE' && error.status === 200);
+}
+
 async function request(path, options = {}) {
+  if (!connectionEnabled()) return sendOnce(path,options);
+  const read = !options.method || options.method === 'GET';
+  const location = window.location.href;
+  const started = Date.now();
+  for (let attempt = 0; ; attempt++) {
+    const ready = await waitForServer(options.signal,attempt).catch(error => {
+      if (options.signal?.aborted) throw new ApiError('The request was cancelled.',{code:'ABORTED'});
+      throw error;
+    });
+    if (options.signal?.aborted || (!read && location !== window.location.href)) {
+      throw new ApiError('The request was cancelled.',{code:'ABORTED'});
+    }
+    if (!ready) {
+      throw new ApiError('Unable to reach Next7Gen. Check your connection and try again.',{code:'NOT_READY'});
+    }
+    try {
+      const result = await sendOnce(path,options);
+      noteResponse();
+      return result;
+    } catch (error) {
+      // Never replay writes, including OTP, admission, and file submissions.
+      if (!read && ['NETWORK_ERROR','TIMEOUT'].includes(error.code)) {
+        error.message = 'Connection interrupted. Check whether the action completed before trying again.';
+      }
+      if (!read || options.signal?.aborted || attempt >= 2 || Date.now()-started >= 120000 || !retryable(error)) throw error;
+    }
+  }
+}
+
+async function sendOnce(path, options) {
   if (!API_BASE) {
     throw new ApiError('The API URL is not configured. Please contact the institute.', {
       code: 'CONFIGURATION_ERROR',
@@ -326,8 +363,7 @@ async function request(path, options = {}) {
 export async function fetchCourses(options = {}) {
   options = normalizeOptions(options);
   const path = '/courses';
-  // The first course request may wake the Render free instance.
-  const payload = await request(path, { timeoutMs: 120_000, ...options });
+  const payload = await request(path, options);
   return findArray(payload, 'courses', `${API_BASE}${path}`);
 }
 
