@@ -434,6 +434,7 @@ export async function createPortalAccount(type, details, options = {}) {
   const token = requireToken(options.token);
   const path = '/admin/' + type + 's';
   const payload = await request(path, {
+    timeoutMs: 120_000,
     ...options,
     method: 'POST',
     token,

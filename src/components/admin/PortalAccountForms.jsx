@@ -36,7 +36,7 @@ const accountForms = {
     button: 'Create student ID and password',
     fields: [
       { name: 'fullName', label: 'Student full name', required: true, autoComplete: 'name' },
-      { name: 'email', label: 'Email', type: 'email', autoComplete: 'email' },
+      { name: 'email', label: 'Email', type: 'email', required: true, autoComplete: 'email' },
       { name: 'phone', label: 'Phone', type: 'tel', required: true, autoComplete: 'tel' },
       { name: 'course', label: 'Course', required: true },
       { name: 'batch', label: 'Batch or schedule' },
@@ -66,7 +66,7 @@ function validateAccount(type, values) {
   if (!values.fullName.trim()) errors.fullName = 'Enter a full name.';
   if (type === 'student' && !values.course.trim()) errors.course = 'Enter the student course.';
   if (type === 'teacher' && !values.subjects.trim()) errors.subjects = 'Enter the teacher subjects.';
-  if (type === 'teacher' && !values.email.trim()) errors.email = 'Enter the teacher email.';
+  if (!values.email.trim()) errors.email = 'Enter the registered email.';
   if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
     errors.email = 'Enter a valid email address.';
   }
@@ -102,7 +102,7 @@ function AccountForm({ type, token, onCreated }) {
     );
     submitLock.current = true;
     setIsSaving(true);
-    setStatus({ type: 'loading', message: 'Creating the account and generating credentials…' });
+    setStatus({ type: 'loading', message: 'Creating the account and emailing login details…' });
 
     try {
       const credentials = await createPortalAccount(type, details, { token });
@@ -114,11 +114,16 @@ function AccountForm({ type, token, onCreated }) {
       });
       setValues(type === 'student' ? EMPTY_STUDENT : EMPTY_TEACHER);
       setErrors({});
-      setStatus({ type: 'success', message: 'Account created. The login details are below.' });
+      setStatus(credentials.emailSent === true
+        ? { type: 'success', message: 'Account created. Login details sent to ' + details.email + '.' }
+        : { type: 'warning', message: 'Account created. Email to ' + details.email
+            + ' could not be confirmed. Save the login details below and share them privately. Do not create another account.' });
     } catch (error) {
       setStatus({
         type: 'error',
-        message: error?.message || 'The account could not be created. Please try again.',
+        message: ['TIMEOUT', 'NETWORK_ERROR', 'INVALID_RESPONSE'].includes(error?.code)
+          ? 'Could not confirm account creation. Check the registered inbox and existing accounts before trying again.'
+          : error?.message || 'The account could not be created. Please try again.',
       });
     } finally {
       submitLock.current = false;
@@ -134,7 +139,7 @@ function AccountForm({ type, token, onCreated }) {
         </div>
         <div className="min-w-0">
           <h3 id={type + '-account-heading'} className="text-xl font-black text-[var(--text-strong)]">{config.title}</h3>
-          <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">Enter the profile details. The server generates a unique login ID and temporary password.</p>
+          <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">Check the email address carefully. The login ID and temporary password will be sent there automatically.</p>
         </div>
       </div>
 
@@ -165,12 +170,14 @@ function AccountForm({ type, token, onCreated }) {
         <div className="sm:col-span-2">
           {status.message ? (
             <p
-              className={status.type === 'error'
+              className={status.type === 'warning'
+                ? 'mb-4 text-sm font-semibold text-amber-800 dark:text-amber-300'
+                : status.type === 'error'
                 ? 'mb-4 text-sm font-semibold text-red-700 dark:text-red-300'
                 : status.type === 'success'
                   ? 'mb-4 text-sm font-semibold text-emerald-700 dark:text-emerald-300'
                   : 'mb-4 text-sm font-semibold text-[var(--text-muted)]'}
-              role={status.type === 'error' ? 'alert' : 'status'}
+              role={['error', 'warning'].includes(status.type) ? 'alert' : 'status'}
             >
               {status.message}
             </p>
@@ -205,7 +212,7 @@ function CredentialNotice({ credentials, onDismiss }) {
           <h3 id="new-account-credentials" className="font-black text-[var(--text-strong)]">
             {credentials.type === 'student' ? 'Student' : 'Teacher'} credentials for {credentials.fullName}
           </h3>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">Share these with the account holder. {credentials.type === 'student' ? 'The temporary password is available in Student logins until changed.' : 'Save the teacher password before closing this notice.'}</p>
+          <p className="mt-1 text-sm text-[var(--text-muted)]">Keep these details private. {credentials.type === 'student' ? 'The temporary password is available in Student logins until changed.' : 'Save the teacher password before closing this notice.'}</p>
           <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <dt className="text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">Login ID</dt>
@@ -249,7 +256,7 @@ export default function PortalAccountForms({ sessionToken }) {
         <p className="eyebrow">Student and teacher access</p>
         <h2 id="portal-accounts-heading" className="mt-2 text-2xl font-black text-[var(--text-strong)]">Create portal logins</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--text-muted)]">
-          Add the profile details here. Keep the generated temporary credentials private and share them directly with that student or teacher.
+          Each account holder receives their login details and portal link at the email you enter.
         </p>
       </div>
       <div className="grid min-w-0 gap-5 xl:grid-cols-2">
