@@ -364,7 +364,17 @@ export async function fetchCourses(options = {}) {
   options = normalizeOptions(options);
   const path = '/courses';
   const payload = await request(path, options);
-  return findArray(payload, 'courses', `${API_BASE}${path}`);
+  const received = Date.now();
+  return findArray(payload, 'courses', API_BASE + path).map(course =>
+    course?.offer && Number.isFinite(course.serverTime)
+      ? {...course,clockOffset:course.serverTime-received} : course);
+}
+
+export function setCourseOffer(id,offer,token,revision) {
+  const version = revision ? '?revision='+encodeURIComponent(revision) : '';
+  return request('/admin/courses/'+encodeURIComponent(id)+'/offer'+version,{
+    token:requireToken(token), method:offer?'PUT':'DELETE',body:offer || undefined
+  });
 }
 
 export async function loginAdmin(credentials, options = {}) {
@@ -577,6 +587,7 @@ export async function submitAdmission(admission, options = {}) {
       payment: admission?.payment,
       message: admission?.message,
       timestamp: admission?.timestamp,
+      quotedFeePaise: admission?.quotedFeePaise,
     },
   });
 

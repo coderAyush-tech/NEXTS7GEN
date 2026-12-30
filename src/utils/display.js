@@ -20,6 +20,7 @@ export function normalizeCourse(rawCourse, index = 0) {
     id: displayText(course.id, `course-${index + 1}`),
     name: displayText(course.name),
     price: displayText(course.price),
+    ...(course.offerActive ? {offerActive:true,offer:course.offer,regular:course.regular,monthlyPlan:course.monthlyPlan} : {}),
     duration: displayText(course.duration),
     features: displayText(course.features),
     description: displayText(course.description),

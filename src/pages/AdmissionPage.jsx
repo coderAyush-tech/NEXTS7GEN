@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import Button from '../components/Button';
 import ErrorState from '../components/ErrorState';
 import FormField from '../components/FormField';
+import CoursePrice from '../components/CoursePrice';
 import useCourses from '../hooks/useCourses';
 import { submitAdmission } from '../services/api';
 import { normalizeCourse } from '../utils/display';
@@ -125,6 +126,7 @@ export default function AdmissionPage() {
         phone: form.phone.trim(),
         course: selectedCourse,
         payment: form.payment,
+        ...(Number.isSafeInteger(courseDetails?.monthlyPlan?.feePaise) ? {quotedFeePaise:courseDetails.monthlyPlan.feePaise} : {}),
         message: form.message.trim(),
         timestamp: new Date().toISOString(),
       });
@@ -139,6 +141,7 @@ export default function AdmissionPage() {
       setForm(emptyForm);
       setErrors({});
     } catch (error) {
+      if (error.status === 409) retry();
       setSubmitState({
         status: 'error',
         message: error?.message || 'The application could not be submitted. Please try again.',
@@ -213,6 +216,7 @@ export default function AdmissionPage() {
                 </div>
               ) : null}
 
+              {courseDetails?.offerActive && <CoursePrice course={courseDetails}/>}
               <fieldset className="min-w-0">
                 <legend className="text-sm font-bold text-[var(--text-strong)]">Payment option <span className="text-cyan-600 dark:text-cyan-300" aria-hidden="true">*</span></legend>
                 <div className="mt-3 grid min-w-0 gap-2 sm:grid-cols-2">

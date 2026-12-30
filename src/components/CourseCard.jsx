@@ -1,4 +1,5 @@
 import { ArrowRight, Clock3, IndianRupee, ListChecks } from 'lucide-react';
+import CoursePrice from './CoursePrice';
 import { Link } from 'react-router-dom';
 import { buttonClassName } from './Button';
 
@@ -31,7 +32,7 @@ export default function CourseCard({ course, index }) {
           <div className="flex min-w-0 items-start gap-3">
             <IndianRupee className="mt-0.5 h-4 w-4 shrink-0 text-cyan-700 dark:text-cyan-300" aria-hidden="true" />
             <dt className="sr-only">Price</dt>
-            <dd className="font-bold text-[var(--text-strong)] [overflow-wrap:anywhere]">{course.price}</dd>
+            <dd className="font-bold text-[var(--text-strong)] [overflow-wrap:anywhere]"><CoursePrice course={course}/></dd>
           </div>
         ) : null}
         {course.duration ? (

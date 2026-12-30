@@ -1,3 +1,6 @@
+import CourseOffer from '../components/admin/CourseOffer';
+import CoursePrice from '../components/CoursePrice';
+import usePricedCourses from '../hooks/usePricedCourses';
 import {
   useCallback,
   useEffect,
@@ -320,7 +323,8 @@ export default function AdminPage() {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  const [courses, setCourses] = useState([]);
+  const [catalog, setCourses] = useState([]);
+  const courses = usePricedCourses(catalog);
   const [coursesLoading, setCoursesLoading] = useState(false);
   const [coursesError, setCoursesError] = useState('');
   const [courseForm, setCourseForm] = useState(EMPTY_COURSE);
@@ -919,7 +923,7 @@ export default function AdminPage() {
                 <h2 ref={courseListHeading} id="course-list-title" className="text-xl font-black text-[var(--text-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500" tabIndex="-1">
                   Published courses
                 </h2>
-                <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">Current offerings returned by the institute API.</p>
+                <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">Create or manage a timed offer under each course.</p>
               </div>
               <button className={SECONDARY_BUTTON_CLASS} type="button" onClick={() => loadCourses()} disabled={coursesLoading}>
                 <RefreshCw className={`size-4 ${coursesLoading ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" />
@@ -959,7 +963,7 @@ export default function AdminPage() {
                         <div className="flex min-w-0 items-start justify-between gap-3">
                           <div className="min-w-0">
                             <h3 className="font-black text-[var(--text-strong)] [overflow-wrap:anywhere]">{safeText(course?.name, 'Name unavailable')}</h3>
-                            <p className="mt-1 text-sm font-bold text-cyan-700 [overflow-wrap:anywhere] dark:text-cyan-300">{safeText(course?.price)}</p>
+                            <p className="mt-1 text-sm font-bold text-cyan-700 [overflow-wrap:anywhere] dark:text-cyan-300">{course?.offerActive ? <CoursePrice course={course}/> : safeText(course?.price)}</p>
                           </div>
                           {canDelete ? (
                             <button
@@ -975,6 +979,7 @@ export default function AdminPage() {
                         <p className="mt-3 text-sm text-[var(--text)] [overflow-wrap:anywhere]">{safeText(course?.duration)}</p>
                         {safeText(course?.features, '') ? <p className="mt-2 text-sm leading-6 text-[var(--text-muted)] [overflow-wrap:anywhere]">{safeText(course?.features, '')}</p> : null}
                         {safeText(course?.description, '') ? <p className="mt-2 text-sm leading-6 text-[var(--text-muted)] [overflow-wrap:anywhere]">{safeText(course?.description, '')}</p> : null}
+                        {canDelete && <CourseOffer course={course} token={sessionToken} refresh={loadCourses}/>}
                       </li>
                     );
                   })}

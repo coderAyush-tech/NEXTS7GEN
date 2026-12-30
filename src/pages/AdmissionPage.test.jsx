@@ -242,3 +242,23 @@ describe('AdmissionPage submission', () => {
     expect(screen.getByLabelText(/full name/i)).toHaveValue('Ada Lovelace');
   });
 });
+
+it('reviews a changed offer without resubmitting the application',async()=>{
+  const user = userEvent.setup();
+  useCourses.mockReturnValue({status:'success', retry, courses:[{
+    name:'Java Full Stack',offerActive:true, offer:{type:'PERCENT',units:2000,endsAt:4102444800000},
+    regular:{monthlyPlan:{feePaise:1000000}},
+    monthlyPlan:{feePaise:800000,paymentsPaise:[400000,400000]},
+    oneTimePlan:{feePaise:800000,discountPaise:40000,paymentsPaise:[760000]}
+  }]});
+  submitAdmission.mockRejectedValue(Object.assign(new Error('Please review the new price.'),{status:409}));
+  renderPage();
+  await completeValidForm(user);
+  expect(screen.getByText('20% off')).toBeVisible();
+  expect(screen.getByRole('radio',{name:/5% off.*₹7,600/})).toBeChecked();
+  await user.click(screen.getByRole('button',{name:'Submit application'}));
+  expect(await screen.findByText('Please review the new price.')).toBeVisible();
+  expect(submitAdmission.mock.calls[0][0].quotedFeePaise).toBe(800000);
+  expect(submitAdmission).toHaveBeenCalledOnce();
+  expect(retry).toHaveBeenCalledOnce();
+});
