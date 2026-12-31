@@ -9,6 +9,7 @@ import CoursesPage from './pages/CoursesPage';
 import HomePage from './pages/HomePage';
 import NotFoundPage from './pages/NotFoundPage';
 
+const FeePage = lazy(() => import('./pages/FeePage'));
 const PortalPage = lazy(() => import('./pages/PortalPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 
@@ -26,6 +27,7 @@ export default function App() {
               <Route index element={<HomePage />} />
               <Route path="courses" element={<CoursesPage />} />
               <Route path="about" element={<AboutPage />} />
+              <Route path="fees/:paymentKey" element={deferred(<FeePage />)} />
               <Route path="admission" element={<AdmissionPage />} />
               <Route path="admin" element={deferred(<AdminPage />)} />
               <Route path="student-login" element={deferred(<PortalPage type="student" />)} />

@@ -38,6 +38,7 @@ import {
   fetchAdmins,
   fetchCourses,
 } from '../services/api.js';
+import PaymentAdmin from '../components/admin/PaymentAdmin';
 import PortalAccountForms from '../components/admin/PortalAccountForms';
 
 const EMPTY_COURSE = Object.freeze({
@@ -832,6 +833,7 @@ export default function AdminPage() {
           </div>
         </dl>
 
+        {isMasterAdmin && <PaymentAdmin key={sessionToken} token={sessionToken} />}
         <PortalAccountForms sessionToken={sessionToken} />
 
         <div className="mt-8 grid min-w-0 gap-7 xl:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)]">

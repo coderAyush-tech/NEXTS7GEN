@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, BookOpen, CalendarDays, ChartColumn, ChevronDown, ClipboardList, FileText, Headset, House, IdCard, LogOut, Megaphone, Menu, Phone, RefreshCw, UsersRound, Video, X } from 'lucide-react';
+import { StudentFees } from '../pages/FeePage';
+import { Wallet, Bell, BookOpen, CalendarDays, ChartColumn, ChevronDown, ClipboardList, FileText, Headset, House, IdCard, LogOut, Megaphone, Menu, Phone, RefreshCw, UsersRound, Video, X } from 'lucide-react';
 import PasswordPanel from '../components/PasswordPanel';
 import { classroom } from '../services/api';
 import { idCard, readPdf, savePdf } from './files';
@@ -111,7 +112,7 @@ export default function Dashboard({ type, token, profile, children, logout, chan
   const events = items.filter(i=>i.kind==='meeting' && Date.parse(i.end)>now).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
   const leaves = teacher?'Leave requests':'Leave applications';
   const schedule = teacher?'Class schedule':'My classes';
-  const pages = [['Dashboard',House],...(teacher?[['My students',UsersRound]]:[]),[schedule,Video],
+  const pages = [['Dashboard',House],...(teacher?[['My students',UsersRound]]:[['Fees',Wallet]]),[schedule,Video],
     ['Assignments',FileText],['Attendance',ClipboardList],['Results',ChartColumn],[leaves,CalendarDays],
     ['Study material',BookOpen],['Announcements',Megaphone]];
   const pending = items.filter(i=>i.kind==='leave' && i.status==='Pending').length;
@@ -167,6 +168,7 @@ export default function Dashboard({ type, token, profile, children, logout, chan
         {error && <p role="alert">{error} <button onClick={refresh}>Retry</button></p>}
         {feedback && <div role="status" className="toast">{feedback}</div>}
         {page==='Password' ? <div className="dash-card"><PasswordPanel type={type} token={token} startChange onChanged={changed}/></div>
+          : page==='Fees' && !teacher ? <StudentFees />
           : page==='Profile' ? <div className="dash-card"><h2>{profile.fullName}</h2>{children}</div>
           : page==='Notifications' ? <div className="dash-card">
             {!notices.length && <p>No updates yet.</p>}

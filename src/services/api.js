@@ -223,6 +223,10 @@ function retryable(error) {
     || (error.code === 'INVALID_RESPONSE' && error.status === 200);
 }
 
+export function payments(token, path, method = 'GET', body, signal) {
+  return request('/payments/' + path, { token, method, body, signal, authType: 'portal' });
+}
+
 async function request(path, options = {}) {
   if (!connectionEnabled()) return sendOnce(path,options);
   const read = !options.method || options.method === 'GET';

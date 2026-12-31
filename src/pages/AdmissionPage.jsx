@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ClipboardCheck, Phone, RotateCcw, Send } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import Button from '../components/Button';
 import ErrorState from '../components/ErrorState';
 import FormField from '../components/FormField';
@@ -132,6 +132,7 @@ export default function AdmissionPage() {
       });
       setSubmitState({
         status: 'success',
+        paymentKey: result?.paymentKey,
         message: result?.studentEmailSent === false
           ? 'Application saved, but your confirmation email could not be sent. Please contact the institute. No need to reapply.'
           : result?.studentEmailSent === true
@@ -252,6 +253,7 @@ export default function AdmissionPage() {
                 {submitState.message}
               </div>
 
+              {submitState.paymentKey && <Link className="rounded-xl bg-teal-700 p-4 text-center font-bold text-white" to={'/fees/'+submitState.paymentKey}>View fees · Pay by UPI & submit UTR →</Link>}
               <Button type="submit" fullWidth disabled={courseStatus !== 'success' || normalizedCourses.length === 0} loading={submitState.status === 'loading'} loadingLabel="Submitting application…">
                 <Send className="h-4 w-4" aria-hidden="true" /> Submit application
               </Button>

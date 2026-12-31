@@ -19,7 +19,7 @@ export default function SiteLayout() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
-    const routeName = routeNames[location.pathname] || 'Page not found';
+    const routeName = location.pathname.startsWith('/fees/') ? 'Course fees' : routeNames[location.pathname] || 'Page not found';
     document.title = `${routeName} | Next7Gen Institute of Technology`;
     mainRef.current?.focus({ preventScroll: true });
   }, [location.pathname]);
